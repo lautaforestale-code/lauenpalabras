@@ -99,7 +99,7 @@ async function empezar() {
     await Promise.race([Promise.all(['400 40px "Alfa Slab One"', '900 40px "Sofia Sans Extra Condensed"', '700 40px "Sofia Sans Extra Condensed"', '500 40px "Sofia Sans Extra Condensed"', '400 30px "Courier Prime"'].map((f) => document.fonts.load(f, 'aéñ'))), new Promise((r) => setTimeout(r, 4000))]);
     const { crearPared } = await import('./pared.js'); pared = await crearPared({ frenado, abrir, escribiendo: () => !!H.actual(), tapada: () => !!VI.enVista(), alElegir: marcarLugar, tocar: () => { $('#pista').style.opacity = 0; } }); setInterval(() => { if (fiesta && !VI.enVista() && !H.actual()) { fiesta = false; pared.festejar(); } }, 400);
     setTimeout(bienvenida, 900); setTimeout(invitarCodigo, 3500); const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ hoja: H.actual()?.id || null })); const antes = hot?.data?.hoja; if (antes && D.piezas.get(antes)) setTimeout(() => abrir(D.piezas.get(antes)), 300);
-  } catch (e) { console.error(e); $('#escena').hidden = true; VI.ir('textos'); aviso('Este navegador no pudo dibujar la pared en 3D. Todo lo demás funciona.'); }
+  } catch (e) { console.error(e); $('#escena').hidden = true; VI.ir('textos'); aviso('Este navegador no pudo dibujar la pared en 3D. Todo lo demás funciona.'); setTimeout(invitarCodigo, 6000); }
   window.__app = { D, H, VI, abrir, recibir, pared: () => pared }; const c = new URLSearchParams(location.search), comp = [c.get('titulo'), c.get('texto'), c.get('url')].filter(Boolean).join('\n'); const que = c.get('ir'); if (que) { const pz = c.get('p'); history.replaceState(null, '', location.pathname); entrada(que, pz); } if (comp) { pared?.idea(tirarIdea(comp)); history.replaceState(null, '', location.pathname); }
 }
 let fiesta = false;
