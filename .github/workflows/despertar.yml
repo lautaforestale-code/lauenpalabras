@@ -7,4 +7,5 @@ jobs:
   latido:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS -X POST 'https://ctsyueqfdyfmcglfakrl.supabase.co/rest/v1/rpc/latido' -H 'apikey: sb_publishable_jHCM6gKWJOSIcJ5DVbzngw_XeZ8m5rn' -H 'content-type: application/json' -d '{}'
+      - run: >-
+          curl -fsS -X POST 'https://ctsyueqfdyfmcglfakrl.supabase.co/rest/v1/rpc/latido' -H 'apikey: sb_publishable_jHCM6gKWJOSIcJ5DVbzngw_XeZ8m5rn' -H 'content-type: application/json' -d '{}'
