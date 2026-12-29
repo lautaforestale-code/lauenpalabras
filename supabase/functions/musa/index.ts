@@ -15,24 +15,29 @@ const leerClave = async (k = 'gemini') => { const { data, error } = await sb.fro
 /* ---------- Pensar ---------- */
 const BIEN = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], RAPIDO = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
 const descanso = new Map<string, number>();
-async function gemini(clave: string, modelo: string, prompt: string, enJson: boolean) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': clave }, signal: AbortSignal.timeout(55000), body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' }, ...(enJson ? { responseMimeType: 'application/json' } : {}) } }) });
+async function gemini(clave: string, modelo: string, prompt: string, enJson: boolean, corte: AbortSignal) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': clave }, signal: AbortSignal.any([corte, AbortSignal.timeout(50000)]), body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' }, ...(enJson ? { responseMimeType: 'application/json' } : {}) } }) });
   const d = await r.json().catch(() => ({})); if (!r.ok) throw { status: r.status, message: String(d?.error?.message || r.status).slice(0, 300) };
   const c = d.candidates?.[0], text = (c?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('');
   if (!text) throw d.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCK|RECITATION/.test(c?.finishReason || '') ? new Falla('refused') : { status: 502, message: 'sin texto: ' + c?.finishReason }; return text;
 }
 async function pensar(a: any, clave?: string) {
   clave ||= await leerClave(); if (!clave) throw new Falla('sin_ia'); const prompt = String(a.prompt || '').slice(0, 60000); if (!prompt) throw new Falla('pedido');
-  let tope = 0; const modelos = a.nivel === 'rapido' ? RAPIDO : BIEN;
-  for (const m of modelos) {
-    if ((descanso.get(m) || 0) > Date.now()) { tope++; continue; }
-    try { return { text: await gemini(clave, m, prompt, !!a.json), modelo: m }; }
-    catch (e: any) {
-      if (e instanceof Falla) throw e; console.warn(m, e?.status, e?.message || String(e));
-      if (e?.status === 429) { tope++; descanso.set(m, Date.now() + 45000); } else if (e?.status === 401 || e?.status === 403 || (e?.status === 400 && /api.?key/i.test(e.message))) throw new Falla('clave', e.message);
-    }
-  }
-  throw new Falla(tope === modelos.length ? 'rate_limited' : 'unavailable');
+  const todos = a.nivel === 'rapido' ? RAPIDO : BIEN, listos = todos.filter((m) => (descanso.get(m) || 0) < Date.now()), modelos = listos.length ? listos : todos, corte = new AbortController(), t0 = Date.now();
+  /* Arranca con el mejor. Si falla, o si pasan unos segundos sin respuesta, larga el siguiente sin cortar al anterior: gana el primero que conteste. */
+  return await new Promise((bien, mal) => {
+    let i = 0, vivos = 0, tope = 0, reloj = 0, fin = false; const cerrar = () => { fin = true; clearTimeout(reloj); corte.abort(); };
+    const larga = () => {
+      clearTimeout(reloj); if (fin || i >= modelos.length) return; const m = modelos[i++]; vivos++; if (i < modelos.length) reloj = setTimeout(larga, i === 1 ? 7000 : 9000);
+      gemini(clave!, m, prompt, !!a.json, corte.signal).then((text) => { if (fin) return; console.log('contesto', m, Date.now() - t0); cerrar(); bien({ text, modelo: m }); }, (e: any) => {
+        vivos--; if (fin) return; console.warn(m, Date.now() - t0, e?.status || e?.code || '', e?.message || String(e));
+        if (e instanceof Falla) { cerrar(); return mal(e); }
+        if (e?.status === 401 || e?.status === 403 || (e?.status === 400 && /api.?key/i.test(e.message))) { cerrar(); return mal(new Falla('clave', e.message)); }
+        if (e?.status === 429) { tope++; descanso.set(m, Date.now() + 45000); } else if (e?.status === 503) descanso.set(m, Date.now() + 120000);
+        if (i < modelos.length) larga(); else if (!vivos) { cerrar(); mal(new Falla(tope === modelos.length ? 'rate_limited' : 'unavailable')); }
+      });
+    }; larga();
+  });
 }
 
 /* ---------- Buscar ---------- */

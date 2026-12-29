@@ -201,3 +201,6 @@ dialog.papel{width:min(460px,94vw);max-height:90vh;padding:26px 28px;border:0;ba
 .pasos ol{padding-left:22px;margin:6px 0 12px}.pasos li{margin-bottom:6px}
 @media (max-width:760px){.h-lugar .h-carta,.columna .h-carta{width:100%!important}.h-renglon .fuerte{padding:0 14px}}
 .columna .h-carta.t-respuesta,.columna .h-carta.t-musica{width:100%}
+/* En columna las cartas se inclinan menos, para que no se salgan de costado. */
+.columna .h-carta{rotate:calc((var(--g) + var(--v)) * .4)}
+@media (max-width:760px){.h-lugar .h-carta{rotate:calc((var(--g) + var(--v)) * .4)}.h-lugar .hilos{overflow-x:clip;padding:0 5px}}
