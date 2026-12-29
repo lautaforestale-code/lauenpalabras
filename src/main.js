@@ -97,4 +97,6 @@ async function empezar() {
   window.__app = { D, H, VI, abrir, recibir, pared: () => pared }; const c = new URLSearchParams(location.search), comp = [c.get('titulo'), c.get('texto'), c.get('url')].filter(Boolean).join('\n'); if (comp) { pared?.idea(tirarIdea(comp)); history.replaceState(null, '', location.pathname); }
 }
 let fiesta = false;
+/* Cuando se publica una versión nueva, entra sola apenas no haya una hoja abierta. */
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { const i = setInterval(() => { if (!H.actual() && !document.querySelector('dialog[open]')) { clearInterval(i); location.reload(); } }, 1500); });
 empezar();
