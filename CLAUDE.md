@@ -28,7 +28,8 @@ Página personal de escritura de Lau (poemas, relatos, guiones). Una sola person
 
 ## Versión web
 - `npm run web` arma `dist-web/index.html`. Vive como artifact privado en claude.ai (enlace guardado aparte). Nunca incluir `mis-textos.js`.
-- `src/nube.js`: sincroniza piezas en `data/users/<id>` (una por documento) y archivos con `assets`. Gana lo más nuevo; lo otro queda como versión.
+- `src/nube.js` y `src/respaldo.js`: una sola nube privada para la web, el archivo de la compu y la versión de Claude. Sin cuentas: cada aparato guarda una llave que llega en el link (`#llave=...`) o en `mis-textos.js`. La llave nunca va en el código ni en el repositorio.
+- En la nube gana lo más nuevo y queda una copia anterior por hora como mucho. Se ven en Historial de versiones.
 - Fotos en la web: conector MCP "Fotos LauEnPalabras", función `fotos` de Supabase. La dirección lleva una llave: no publicarla.
 
 ## Pendiente

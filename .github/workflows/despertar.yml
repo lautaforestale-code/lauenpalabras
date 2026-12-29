@@ -1,0 +1,10 @@
+# El plan gratis de Supabase duerme los proyectos sin uso. Este aviso lo mantiene despierto. La clave es pública y no abre nada.
+name: Mantener despierta la nube
+on:
+  schedule: [{ cron: '17 11 * * 1,4' }]
+  workflow_dispatch:
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS -X POST 'https://ctsyueqfdyfmcglfakrl.supabase.co/rest/v1/rpc/latido' -H 'apikey: sb_publishable_jHCM6gKWJOSIcJ5DVbzngw_XeZ8m5rn' -H 'content-type: application/json' -d '{}'

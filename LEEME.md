@@ -1,12 +1,12 @@
 # LauEnPalabras
 
-Tu página para escribir. Todo queda guardado en el navegador de esta compu; no se sube nada a ningún lado.
+Tu página para escribir. Todo se guarda en el aparato al instante y, si está conectado con tu llave privada, también en tu nube.
 
 ## Abrirla
 
 Doble clic en `LauEnPalabras.html`. Usá siempre el mismo navegador (Chrome o Edge) y dejá `mis-textos.js` en la misma carpeta: trae los textos de tu Google Doc la primera vez.
 
-Importante: si borrás los datos del navegador, se borran los textos. Bajá un respaldo cada tanto desde Organizar, Ajustes, Bajar respaldo completo. Con ese ZIP la página se restaura en cualquier compu.
+Arriba a la derecha dice “Guardado en la nube” cuando está respaldado. Si dice “Sin respaldo: conectar”, tocá ahí y pegá tu link privado. Igual conviene bajar un respaldo completo cada tanto desde Organizar, Ajustes.
 
 ## Atajos
 

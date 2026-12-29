@@ -14,7 +14,8 @@ import { $, el, boton, dialogo, aviso } from './ui.js';
 import * as H from './hoja.js';
 import * as VI from './vistas.js';
 import * as sonido from './sonido.js';
-import { enWeb, enSitio, cuenta, conectar, alCerrarPieza, estadoNube } from './nube.js';
+import { enWeb, conectar, alCerrarPieza, estadoNube } from './nube.js';
+import { ponerLlave } from './respaldo.js';
 import { GRANO, ruido } from './texturas.js';
 import { PLANTILLAS } from './plantillas.js';
 
@@ -58,14 +59,10 @@ async function recibir(files) {
 async function importar() { const { TRAE } = await import('./exportar.js'), { elegirArchivo } = await import('./ui.js'); recibir(await elegirArchivo(TRAE, true)); }
 const respaldo = async () => (await import('./exportar.js')).bajarRespaldo();
 const NUBE = { conectando: 'Conectando', subiendo: 'Guardando en la nube', 'al día': 'Guardado en la nube', 'sin conexión': 'Sin conexión: guardado acá', 'solo acá': 'Guardado en este aparato', llena: 'La nube está llena', grande: 'Hay un texto muy grande para la nube' };
-function marcarNube(e) { const n = $('#nube'); n.hidden = !enWeb && !enSitio; n.replaceChildren(e === 'sin cuenta' ? boton('Entrar', entrarCuenta) : NUBE[e] || ''); }
-async function entrarCuenta() {
-  const S = await cuenta(), x = await dialogo({ titulo: 'Tu cuenta', texto: 'Con tu cuenta, los textos se guardan en tu nube y los ves en la compu y en el celular. La primera vez marcá la última opción.', campos: [{ k: 'm', nombre: 'Correo', tipo: 'email' }, { k: 'c', nombre: 'Contraseña (8 letras o más)', tipo: 'password' }, { k: 'n', nombre: 'Es la primera vez, crear la cuenta', tipo: 'si' }], ok: 'Entrar' }); if (!x) return; const m = x.m.trim(); if (!m || x.c.length < 8) return aviso('Poné tu correo y una contraseña de 8 letras o más.');
-  const { data, error } = x.n ? await S.crearCuenta(m, x.c) : await S.entrar(m, x.c); if (error) { console.warn(error); return aviso(/invalid/i.test(error.message) ? 'El correo o la contraseña no coinciden.' : /confirm/i.test(error.message) ? 'Falta confirmar la cuenta desde el correo que te llegó.' : /unica|database/i.test(error.message) ? 'Esta página ya tiene su cuenta. Entrá con esa.' : /authorized|rate/i.test(error.message) ? 'No pude mandar el correo de confirmación. Usá el mismo correo de tu cuenta de Supabase, o probá en un rato.' : 'No pude entrar. Fijate la conexión y probá otra vez.'); }
-  if (data.session) location.reload(); else dialogo({ titulo: 'Revisá tu correo', texto: 'Te mandé un mensaje para confirmar la cuenta. Tocá el link y después volvé acá y entrá. Si el link abre una página que no carga, no importa: la cuenta queda confirmada igual.', ok: 'Listo', cancelar: null });
-}
-function bienvenida() { if (!enWeb && !enSitio || estadoNube() !== 'al día' && estadoNube() !== 'subiendo' || D.vivas(D.esTexto).length) return; dialogo({ titulo: 'Traé tus textos', texto: 'En la página de tu compu entrá a Organizar, Ajustes y tocá “Bajar respaldo completo”. Después elegí ese archivo acá. Se hace una sola vez: queda todo en tu nube privada y lo ves también en el celular.', ok: 'Elegir el respaldo', cancelar: 'Empezar de cero' }).then((x) => x && importar()); }
-function recordar() { if (enWeb || enSitio && estadoNube() !== 'sin cuenta') return; const u = D.ajustes.respaldo || 0, n = D.vivas(D.esTexto).length; if (n > 2 && Date.now() - u > 7 * 864e5 && !recordar.ya) { recordar.ya = true; setTimeout(() => aviso(u ? 'Hace más de una semana que no bajás un respaldo.' : 'Tus textos viven en este navegador. Conviene bajar un respaldo.', 'Bajar', respaldo), 1500); } }
+function marcarNube(e) { const n = $('#nube'); n.hidden = false; n.classList.toggle('ojo', ['sin llave', 'mala llave', 'solo acá'].includes(e)); n.replaceChildren(e === 'sin llave' || e === 'mala llave' ? boton('Sin respaldo: conectar', conectarNube) : NUBE[e] || ''); }
+async function conectarNube() { const x = await dialogo({ titulo: 'Conectar tu nube', texto: 'Pegá tu link privado. Se hace una sola vez en cada aparato y desde ahí todo lo que escribas queda respaldado.', campos: [{ k: 'l', nombre: 'Link o llave' }], ok: 'Conectar' }); if (x?.l.trim()) { ponerLlave(x.l); location.reload(); } }
+function bienvenida() { if (!enWeb || estadoNube() !== 'al día' && estadoNube() !== 'subiendo' || D.vivas(D.esTexto).length) return; dialogo({ titulo: 'Traé tus textos', texto: 'En la página de tu compu entrá a Organizar, Ajustes y tocá “Bajar respaldo completo”. Después elegí ese archivo acá. Se hace una sola vez: queda todo en tu nube privada y lo ves también en el celular.', ok: 'Elegir el respaldo', cancelar: 'Empezar de cero' }).then((x) => x && importar()); }
+function recordar() { if (['al día', 'subiendo', 'conectando', 'sin conexión'].includes(estadoNube())) return; const u = D.ajustes.respaldo || 0, n = D.vivas(D.esTexto).length; if (n > 2 && Date.now() - u > 7 * 864e5 && !recordar.ya) { recordar.ya = true; setTimeout(() => aviso(u ? 'Hace más de una semana que no bajás un respaldo.' : 'Tus textos viven en este navegador. Conviene bajar un respaldo.', 'Bajar', respaldo), 1500); } }
 
 function luz(v) { D.ajustar('luz', v); document.body.classList.toggle('dia', v); for (const b of [$('#b-luz'), $('#h-luz')]) { b.textContent = v ? 'Apagar la luz' : 'Prender la luz'; b.setAttribute('aria-pressed', v); } }
 function lugares() { const act = $('#lugares [aria-current=true]')?.dataset.id; $('#lugares').replaceChildren(...[...D.proyectos(), { id: 'ideas', titulo: 'Ideas' }].map((p) => boton(p.titulo, () => { if (p.id !== 'ideas') pared?.proyecto(p.id); pared?.ir(p.id); marcarLugar(p.id); if (!pared) VI.ir('textos'); }, { data: { id: p.id } })), boton('Proyecto nuevo', () => VI.editarProyecto(), { class: 'suave' })); marcarLugar(act || D.ajustes.proyecto); }
@@ -75,11 +72,11 @@ async function empezar() {
   $('#grano').style.backgroundImage = `url(${GRANO.toDataURL()})`; document.documentElement.style.setProperty('--fibra', `url(${ruido(180, .22).toDataURL()})`); document.documentElement.style.setProperty('--grano', `url(${GRANO.toDataURL()})`);
   try { await D.iniciar(); } catch (e) { console.error(e); $('#pista').textContent = 'Este navegador no me deja guardar. Probá con Chrome, fuera de una ventana de incógnito.'; }
   D.alFallar(() => aviso('No pude guardar el último cambio. Copiá el texto y bajá un respaldo.', 'Bajar', respaldo));
-  const conexion = conectar({ alEstado: marcarNube, abierta: () => H.actual()?.id, refrescar: () => { lugares(); if (VI.enVista()) { if (!['inspiracion', 'tablero'].includes(VI.enVista())) VI.pintar(); } else if (!H.actual()) pared?.poner(); } }); conexion.then(() => D.traerRemotos()); if (!D.ajustes.sembrado && await conexion) D.ajustar('sembrado', true);
+  const conexion = conectar({ alEstado: marcarNube, abierta: () => H.actual()?.id, refrescar: () => { lugares(); if (VI.enVista()) { if (!['inspiracion', 'tablero'].includes(VI.enVista())) VI.pintar(); } else if (!H.actual()) pared?.poner(); } }); conexion.then(() => D.traerRemotos()); const hayNube = !D.ajustes.sembrado && await conexion;
   if (!D.ajustes.sembrado) {
     const { fundir } = await import('./exportar.js'); if (window.__misTextos) await fundir(window.__misTextos);
-    if (!D.proyectos().length) [['poesia', 'Poemario', 'poemario'], ['relatos', 'Relatos', 'inventario'], ['cine', 'Cine', 'salida']].forEach(([id, titulo, arte], i) => D.crear({ id, tipo: 'Proyecto', proyecto: id, titulo, arte, orden: i, editada: '2020-01-01T00:00:00.000Z' }));
-    D.ajustar('proyecto', D.proyectos()[0].id); D.ajustar('sembrado', true);
+    if (!D.proyectos().length && !hayNube) [['poesia', 'Poemario', 'poemario'], ['relatos', 'Relatos', 'inventario'], ['cine', 'Cine', 'salida']].forEach(([id, titulo, arte], i) => D.crear({ id, tipo: 'Proyecto', proyecto: id, titulo, arte, orden: i, editada: '2020-01-01T00:00:00.000Z' }));
+    D.ajustar('proyecto', D.proyectos()[0]?.id); D.ajustar('sembrado', true);
   }
   if (!D.proyectos().some((p) => p.id === D.ajustes.proyecto)) D.ajustes.proyecto = D.proyectos()[0]?.id;
   H.montar({ alCerrar: alCerrarHoja, alTeclear: () => { pared?.tecla(); sonido.tecla(); } });
@@ -97,7 +94,7 @@ async function empezar() {
     const { crearPared } = await import('./pared.js'); pared = await crearPared({ frenado, abrir, escribiendo: () => !!H.actual(), tapada: () => !!VI.enVista(), alElegir: marcarLugar, tocar: () => { $('#pista').style.opacity = 0; } }); setInterval(() => { if (fiesta && !VI.enVista() && !H.actual()) { fiesta = false; pared.festejar(); } }, 400);
     setTimeout(bienvenida, 900); const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ hoja: H.actual()?.id || null })); const antes = hot?.data?.hoja; if (antes && D.piezas.get(antes)) setTimeout(() => abrir(D.piezas.get(antes)), 300);
   } catch (e) { console.error(e); $('#escena').hidden = true; VI.ir('textos'); aviso('Este navegador no pudo dibujar la pared en 3D. Todo lo demás funciona.'); }
-  document.addEventListener('salir-cuenta', async () => { await (await cuenta()).salirCuenta(); location.reload(); }); window.__app = { D, H, VI, abrir, recibir, pared: () => pared }; const c = new URLSearchParams(location.search), comp = [c.get('titulo'), c.get('texto'), c.get('url')].filter(Boolean).join('\n'); if (comp) { pared?.idea(tirarIdea(comp)); history.replaceState(null, '', location.pathname); }
+  window.__app = { D, H, VI, abrir, recibir, pared: () => pared }; const c = new URLSearchParams(location.search), comp = [c.get('titulo'), c.get('texto'), c.get('url')].filter(Boolean).join('\n'); if (comp) { pared?.idea(tirarIdea(comp)); history.replaceState(null, '', location.pathname); }
 }
 let fiesta = false;
 empezar();
