@@ -29,3 +29,9 @@ export function nube(llamar, { cada = 20000, tope = 15e6 } = {}) {
   const archivos = { async upload(blob, id) { if (blob.size > tope) throw new Error('archivo muy grande'); const base64 = await new Promise((r, x) => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.onerror = x; l.readAsDataURL(blob); }); await llamar({ accion: 'subir_archivo', id, tipo: blob.type, base64 }); return { id }; } };
   return { col, archivos, bajar: async (a) => deB64((await llamar({ accion: 'bajar_archivo', id: a.asset })).base64), historia: async (id) => (await llamar({ accion: 'historia', id })).copias };
 }
+/* La IA y los buscadores, por el mismo servidor y con la misma llave. */
+export const hayLlave = () => !!guardada();
+export async function llamarMusa(accion, datos = {}, signal) {
+  let r; try { r = await fetch(URL_NUBE.replace(/fotos$/, 'musa'), { method: 'POST', headers: { 'content-type': 'application/json', 'x-llave': guardada() || '' }, body: JSON.stringify({ accion, ...datos }), signal }); } catch (e) { if (signal?.aborted) throw e; throw { code: 'unavailable' }; }
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw { code: d.code || 'unavailable' }; return d;
+}

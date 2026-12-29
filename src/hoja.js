@@ -12,8 +12,9 @@ import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Placeholder, Focus } from '@tiptap/extensions';
 import BubbleMenu from '@tiptap/extension-bubble-menu';
 import { TextSelection } from '@tiptap/pm/state';
+import { Slice, Fragment } from '@tiptap/pm/model';
 import { salir, copiasDe } from './nube.js';
-import { mesa } from './inspirar.js';
+import { mesa, pedidor, RAPIDOS } from './inspirar.js';
 import { LEJOS } from './musa.js';
 import * as D from './datos.js';
 import { $, el, boton, dialogo, aviso, menu, bajo, elegirArchivo, fecha } from './ui.js';
@@ -109,7 +110,7 @@ const MENUS = () => ({
   Herramientas: [
     { n: 'Contar palabras', a: 'Ctrl+Mayús+C', h: cuentaLarga }, { n: 'Meta de palabras', h: meta }, '-',
     { n: 'Ortografía', on: () => corr('corrector'), h: () => alternar('corrector') }, { n: 'Gramática', on: () => corr('gramatica'), h: () => alternar('gramatica') }, { n: 'Autocorregir al escribir', on: () => D.ajustes.autocorregir, h: () => D.ajustar('autocorregir', !D.ajustes.autocorregir) }, { n: 'Revisión a fondo (LanguageTool)', h: aFondo }, { n: 'Mi diccionario', h: diccionario }, '-',
-    { n: 'Inspirame con este texto', on: () => panel === 'inspirar', h: inspirar }, '-', p.tipo === 'Poema' && { n: 'Sílabas por verso', on: () => silabas, h: () => { silabas = !silabas; vestir(); ed.storage.silabas.ya(ed.view); } }, { n: 'Buscar rimas', h: () => rimar(palabraEn(ed.state.selection.from)?.w) }, p.tipo === 'Guion' && { n: 'Escenas y personajes', h: () => abrirPanel('esquema') }, '-', { n: 'Leer en voz alta', h: leerVoz }, { n: 'Dictar', h: dictar }
+    { n: 'Pedile algo a la IA', a: 'Ctrl+J', h: () => pedirle() }, { n: 'Inspirame con este texto', on: () => panel === 'inspirar', h: inspirar }, '-', p.tipo === 'Poema' && { n: 'Sílabas por verso', on: () => silabas, h: () => { silabas = !silabas; vestir(); ed.storage.silabas.ya(ed.view); } }, { n: 'Buscar rimas', h: () => rimar(palabraEn(ed.state.selection.from)?.w) }, p.tipo === 'Guion' && { n: 'Escenas y personajes', h: () => abrirPanel('esquema') }, '-', { n: 'Leer en voz alta', h: leerVoz }, { n: 'Dictar', h: dictar }
   ]
 });
 const corr = (k) => D.ajustes[k] && p.sin?.[k] !== true;
@@ -142,7 +143,7 @@ async function menuPalabra(view, pos, x, y, tocando) {
   if (f?.spec.gram) { const g = f.spec.gram; its.push(...g.op.map((o) => ({ n: o.trim() || (o ? 'Dejar un espacio' : 'Quitar'), fuerte: true, h: cambia(o, f.from, f.to) })), { n: 'Ignorar', h: () => { D.ajustar('dicc', [...D.ajustes.dicc, '!' + view.state.doc.textBetween(f.from, f.to)]); ed.storage.corrector.ya(view); } }); return menu(x, y + 8, its, g.msg); }
   if (f?.spec.orto) { const w = f.spec.orto, s = await C.lengua({ sugerir: w }); its.push(...s.map((o) => ({ n: o, fuerte: true, h: cambia(o, f.from, f.to) })), { n: 'Agregar a mi diccionario', h: () => { D.ajustar('dicc', [...D.ajustes.dicc, w.toLowerCase()]); recorregir(); } }); if (tocando) return menu(x, y + 8, its, s.length ? 'Quizás quisiste decir' : 'No está en el diccionario'); its.push('-'); }
   else if (tocando) return;
-  if (pal) its.push({ n: `“${pal.w}” en la RAE`, h: () => salir('https://dle.rae.es/' + encodeURIComponent(pal.w.toLowerCase())) }, { n: 'Sinónimos en WordReference', h: () => salir('https://www.wordreference.com/sinonimos/' + encodeURIComponent(pal.w.toLowerCase())) }, { n: 'Buscar rimas', h: () => rimar(pal.w) }, '-');
+  if (pal) its.push({ n: `“${pal.w}” en la RAE`, h: () => salir('https://dle.rae.es/' + encodeURIComponent(pal.w.toLowerCase())) }, { n: 'Sinónimos en WordReference', h: () => salir('https://www.wordreference.com/sinonimos/' + encodeURIComponent(pal.w.toLowerCase())) }, { n: 'Buscar rimas', h: () => rimar(pal.w) }, { n: 'Sinónimos que entren acá', h: () => { ed.commands.setTextSelection({ from: pal.a, to: pal.b }); pedirle(RAPIDOS[1][1]); } }, '-');
   const S = !view.state.selection.empty; its.push({ n: 'Cortar', no: () => !S, h: () => { ed.commands.focus(); document.execCommand('cut'); } }, { n: 'Copiar', no: () => !S, h: () => { ed.commands.focus(); document.execCommand('copy'); } }, { n: 'Pegar sin formato', h: async () => { try { ed.view.pasteText(await navigator.clipboard.readText()); } catch { aviso('Usá Ctrl+V para pegar.'); } } }, '-', { n: 'Enlace', h: pedirLink }, { n: 'Comentario', no: () => !S, h: comentar }, { n: 'Borrar formato', no: () => !S, h: () => c().unsetAllMarks().run() });
   if (ed.isActive('table')) its.push('-', ...MENUS().Formato.filter((i) => i.n?.startsWith('Tabla:'))); menu(x, y, its);
 }
@@ -159,10 +160,12 @@ function verBuscador() {
 const PANELES = {
   /* La misma mesa de hilos, en una columna al lado de lo que estás escribiendo. */
   inspirar() {
-    if (!mesas.has(p.id)) mesas.set(p.id, { cartas: [], vistos: [], fotos: new Set(), lejos: 1, V: null, pieza: p.id, ocupada: null }); const S = mesas.get(p.id), r = el('div', { class: 'h-panel' }), g = el('output', {}, LEJOS[S.lejos]), mia = p.id;
-    const m = mesa(r, S, { columna: true, abrir: (x) => document.dispatchEvent(new CustomEvent('ir-a', { detail: x.id })), insertar: (n) => { if (ed && p?.id === mia) { ed.chain().focus().insertContent([...n, { type: 'paragraph' }]).run(); aviso('Está en tu hoja.', 'Deshacer', () => ed?.commands.undo()); } } });
+    if (!mesas.has(p.id)) mesas.set(p.id, { cartas: [], vistos: [], fotos: new Set(), lejos: 1, V: null, pieza: p.id, ocupada: null, charla: [] }); const S = mesas.get(p.id), r = el('div', { class: 'h-panel' }), g = el('output', {}, LEJOS[S.lejos]), mia = p.id;
+    let pide; const m = mesa(r, S, { columna: true, enfocar: (x) => pide.enfocar(x), reemplazar: (k, t) => p?.id === mia && cambiarPor(k, t), abrir: (x) => document.dispatchEvent(new CustomEvent('ir-a', { detail: x.id })), insertar: (n) => { if (ed && p?.id === mia) { ed.chain().focus().insertContent([...n, { type: 'paragraph' }]).run(); aviso('Está en tu hoja.', 'Deshacer', () => ed?.commands.undo()); } } });
+    const sobre = el('p', { class: 'h-marcado' }), ver = () => { const k = marcado(); sobre.textContent = k ? `Sobre lo marcado: “${k.t.length > 80 ? k.t.slice(0, 80) + '…' : k.t}”` : 'Sobre toda la hoja. Marcá una parte para pedir sobre eso.'; }; ver(); alMarcar = ver;
+    pide = pedidor(m, () => { volcar(); return { texto: textoPlano(ed.state.doc), marcado: marcado() }; }, null, { angosto: true }); pideHoja = pide;
     const tira = () => { volcar(); const { from, to } = ed.state.selection, t = to - from > 12 ? ed.state.doc.textBetween(from, to, '\n') : p.texto; m.empezar((p.titulo && to - from <= 12 ? p.titulo + '\n' : '') + t, p.id); };
-    r.prepend(el('div', { class: 'h-arriba' }, el('p', {}, 'Leo la hoja, o solo lo que tengas seleccionado, y salgo a buscar.'), el('label', { class: 'h-lejos' }, el('input', { type: 'range', min: 0, max: 2, value: S.lejos, 'aria-label': 'Qué tan lejos busca', oninput: (e) => { S.lejos = +e.target.value; g.textContent = LEJOS[S.lejos]; } }), g), boton('Tirar del hilo', tira, { class: 'fuerte' }))); if (!S.cartas.length && D.palabras(p.texto) > 5 && inspirarYa) setTimeout(tira, 80); inspirarYa = false; return r;
+    r.prepend(el('div', { class: 'h-arriba' }, sobre, pide.nodo, el('label', { class: 'h-lejos' }, el('input', { type: 'range', min: 0, max: 2, value: S.lejos, 'aria-label': 'Qué tan lejos busca', oninput: (e) => { S.lejos = +e.target.value; g.textContent = LEJOS[S.lejos]; } }), g), boton('Tirar del hilo', tira, { class: 'fuerte' }))); if (!S.cartas.length && D.palabras(p.texto) > 5 && inspirarYa) setTimeout(tira, 80); inspirarYa = false; return r;
   },
   esquema() {
     if (p.tipo === 'Guion') {
@@ -183,7 +186,17 @@ const PANELES = {
 };
 const NOMBRES = { esquema: 'Esquema', comentarios: 'Comentarios', versiones: 'Versiones', datos: 'Datos', enlaces: 'Enlaces', inspirar: 'Inspirame' };
 const mesas = new Map();
-let inspirarYa = false; const inspirar = () => { inspirarYa = panel !== 'inspirar'; abrirPanel('inspirar'); };
+let alMarcar = () => {}, pideHoja = null;
+/* Lo marcado en la hoja, y cambiarlo por otra cosa aunque el texto se haya movido. */
+const marcado = () => { const { from, to, empty } = ed.state.selection; if (empty) return null; const t = ed.state.doc.textBetween(from, to, '\n', ' '); if (!t.trim()) return null; const a = t.length - t.trimStart().length, b = t.length - t.trimEnd().length; return /^\s*\n|\n\s*$/.test(t) ? { from, to, t } : { from: from + a, to: to - b, t: t.trim() }; };
+function cambiarPor(k, t) {
+  let { from, to } = k; const doc = ed.state.doc, es = (a, b) => b <= doc.content.size && doc.textBetween(a, b, '\n', ' ') === k.t;
+  if (!es(from, to)) { from = -1; doc.descendants((n, pos) => { if (from >= 0 || !n.isTextblock) return from < 0; const i = n.textBetween(0, n.content.size, '\n', ' ').indexOf(k.t); if (i >= 0 && es(pos + 1 + i, pos + 1 + i + k.t.length)) { from = pos + 1 + i; to = from + k.t.length; } return false; }); if (from < 0) return aviso('Esa parte ya cambió. Copiá la opción y pegala donde quieras.'); }
+  const tr = ed.state.tr, l = t.split('\n'); if (l.length === 1) tr.insertText(t, from, to); else { const P = ed.schema.nodes.paragraph, m = doc.resolve(from).marksAcross(doc.resolve(to)) || []; tr.replace(from, to, new Slice(Fragment.from(l.map((x) => P.create(doc.resolve(from).parent.type === P ? doc.resolve(from).parent.attrs : null, x ? ed.schema.text(x, m) : null))), 1, 1)); }
+  const fin = tr.mapping.map(to); tr.setSelection(TextSelection.create(tr.doc, from, fin)).scrollIntoView(); ed.view.dispatch(tr); k.from = from; k.to = fin; k.t = ed.state.doc.textBetween(from, fin, '\n', ' '); aviso('Cambiado.', 'Deshacer', () => ed?.commands.undo());
+}
+async function pedirle(q) { if (panel !== 'inspirar') await abrirPanel('inspirar'); if (q) pideHoja.ir(q); else pideHoja.enfocar(); }
+let inspirarYa = false; const inspirar = () => abrirPanel('inspirar');
 async function abrirPanel(k, igual) { const l = $('#h-lado'); if (panel === k && !igual) { panel = null; l.hidden = true; l.replaceChildren(); return; } panel = k; const q = await PANELES[k](); l.hidden = false; l.replaceChildren(el('header', {}, el('h2', {}, NOMBRES[k]), boton('Cerrar', () => abrirPanel(k))), q); }
 export function alLado(nodo, titulo, alSalir) { const l = $('#h-lado'); panel = 'archivo'; l.hidden = false; l.classList.add('ancho'); l.replaceChildren(el('header', {}, el('h2', {}, titulo), boton('Cerrar', () => { alSalir?.(); panel = null; l.hidden = true; l.classList.remove('ancho'); l.replaceChildren(); })), nodo); }
 function irA(a, b = a) { ed.chain().setTextSelection({ from: a, to: b }).run(); const n = ed.view.domAtPos(a).node; (n.nodeType === 1 ? n : n.parentElement).scrollIntoView({ block: 'center' }); if (matchMedia('(pointer:fine)').matches) ed.commands.focus(undefined, { scrollIntoView: false }); }
@@ -252,7 +265,7 @@ const fuentes = [
   { suave: true, cuando: (t, s) => { if (p.tipo !== 'Guion' || !/^@?\p{Lu}[\p{Lu} .]*$/u.test(t) || s.$from.parentOffset !== s.$from.parent.content.size) return null; const i = s.$from.index(0), a = i && s.$from.node(0).child(i - 1).textContent.trim(); return a ? null : { q: t.replace('@', ''), largo: t.length }; }, items: (q) => { const g = analizar(textoPlano(ed.state.doc)), n = [...g.personajes.map((x) => x.nombre), ...D.vivas((x) => x.tipo === 'Ficha' && x.clase === 'Personaje' && x.proyecto === p.proyecto).map((x) => x.titulo.toUpperCase())]; return [...new Set([...n, 'INT. ', 'EXT. ', 'CORTE A:', 'FUNDIDO A NEGRO.'])].filter((x) => x.startsWith(q) && x !== q).map((x) => ({ nombre: x, nota: /^(INT|EXT)/.test(x) ? 'Escena' : /[:.]$/.test(x) ? 'Transición' : 'Personaje', hacer: (e, r) => e.chain().focus().insertContentAt(r, x).run() })); } }
 ];
 const Teclas = Extension.create({ name: 'teclas', addKeyboardShortcuts() { return {
-  'Mod-k': () => (pedirLink(), true), 'Mod-f': () => (verBuscador(), true), 'Mod-h': () => (verBuscador(), true), 'Mod-p': () => (exp('pdf')(), true), 'Mod-s': () => { tocada = true; volcar(); D.versionar(p, 'manual'); aviso('Guardado, con una versión.'); return true; }, 'Mod-\\': () => ed.chain().unsetAllMarks().clearNodes().run(), 'Mod-Shift-c': () => (cuentaLarga(), true), 'Mod-Alt-m': () => (comentar(), true), 'Mod-Alt-f': () => (notaPie(), true),
+  'Mod-k': () => (pedirLink(), true), 'Mod-j': () => (pedirle(), true), 'Mod-f': () => (verBuscador(), true), 'Mod-h': () => (verBuscador(), true), 'Mod-p': () => (exp('pdf')(), true), 'Mod-s': () => { tocada = true; volcar(); D.versionar(p, 'manual'); aviso('Guardado, con una versión.'); return true; }, 'Mod-\\': () => ed.chain().unsetAllMarks().clearNodes().run(), 'Mod-Shift-c': () => (cuentaLarga(), true), 'Mod-Alt-m': () => (comentar(), true), 'Mod-Alt-f': () => (notaPie(), true),
   Tab: () => { if (ed.isActive('table') || ed.isActive('listItem') || ed.isActive('taskItem')) return false; if (p.tipo === 'Guion') { const { $from: f } = ed.state.selection, t = f.parent.textContent; if (t.trim()) { const u = t === t.toUpperCase() ? t.toLowerCase().replace(/^\s*\p{L}/u, (x) => x.toUpperCase()) : t.toUpperCase(); ed.view.dispatch(ed.state.tr.insertText(u, f.start(), f.end())); } return true; } return ed.state.selection.empty && ed.state.selection.$from.parentOffset ? ed.commands.insertContent('\t') : ed.commands.sangrar(1) || true; },
   'Shift-Tab': () => (ed.isActive('table') || ed.isActive('listItem') || ed.isActive('taskItem') ? false : ed.commands.sangrar(-1) || true)
 }; } });
@@ -267,7 +280,7 @@ export function montar(opc) {
   alCerrar = opc.alCerrar; tecla = opc.alTeclear || tecla;
   $('#h-titulo').oninput = (e) => { D.guardar(p, { titulo: e.target.value }, true); estado('Guardado'); }; $('#h-titulo').onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); ed.commands.focus('start'); } };
   $('#h-volver').onclick = () => cerrar(); $('#h-inspirar').onclick = inspirar; $('#h-proy').onclick = verArbol; $('#h-cuenta').onclick = cuentaLarga;
-  const q = (t, a, h) => boton(t, h, { title: a, 'aria-label': a }); $('#h-burbuja').append(q('N', 'Negrita', () => c().toggleBold().run()), q('C', 'Cursiva', () => c().toggleItalic().run()), q('S', 'Subrayado', () => c().toggleUnderline().run()), q('Resaltar', 'Resaltar', () => c().toggleHighlight({ color: RESALTES[0] }).run()), q('Enlace', 'Enlace', pedirLink), q('Comentar', 'Comentar', comentar), q('Inspirame', 'Buscar ideas a partir de esto', () => { if (panel === 'inspirar') { panel = null; mesas.delete(p.id); } inspirarYa = true; mesas.delete(p.id); abrirPanel('inspirar', true); }));
+  const q = (t, a, h) => boton(t, h, { title: a, 'aria-label': a }); $('#h-burbuja').append(q('N', 'Negrita', () => c().toggleBold().run()), q('C', 'Cursiva', () => c().toggleItalic().run()), q('S', 'Subrayado', () => c().toggleUnderline().run()), q('Resaltar', 'Resaltar', () => c().toggleHighlight({ color: RESALTES[0] }).run()), q('Enlace', 'Enlace', pedirLink), q('Comentar', 'Comentar', comentar), q('Pedile', 'Pedile algo a la IA sobre esto', (e) => bajo(e.currentTarget, [...RAPIDOS.map(([n, t]) => ({ n, h: () => pedirle(t) })), '-', { n: 'Otra cosa', fuerte: true, h: () => pedirle() }])), q('Inspirame', 'Buscar ideas a partir de esto', () => { if (panel === 'inspirar') { panel = null; mesas.delete(p.id); } inspirarYa = true; mesas.delete(p.id); abrirPanel('inspirar', true); }));
   D.alCambiar((x, que) => { if (p && (x.proyecto === p.proyecto || que !== 'guardar') && $('#hoja').classList.contains('con-arbol')) pintarArbol(); }); addEventListener('resize', () => { if (p) vestir(); });
 }
 export function abrir(x) {
@@ -280,7 +293,7 @@ export function abrir(x) {
       handlePaste: (v, e) => { const f = [...(e.clipboardData?.files || [])]; if (f.length && !e.clipboardData.getData('text/html')) { meterArchivos(f); return true; } const t = e.clipboardData?.getData('text/plain')?.trim(); if (t && !/\s/.test(t) && v.state.selection.empty && !v.state.selection.$from.parent.textContent && N.leerEnlace(t)?.src) { poner({ type: 'reproductor', attrs: { url: t } }); return true; } return false; },
       handleDrop: (v, e, s, mov) => { if (mov) return false; const f = [...(e.dataTransfer?.files || [])]; if (!f.length) return false; e.preventDefault(); e.stopPropagation(); meterArchivos(f, v.posAtCoords({ left: e.clientX, top: e.clientY })?.pos); return true; },
       transformPastedHTML: (h) => h.replace(/<(style|script|title)[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?(o|w|m|v):[^>]*>/gi, '').replace(/\s(?:font-family|line-height|background(?:-color)?|color|font-size)\s*:[^;"']*;?/gi, ' ').replace(/style="\s*(?:font-family|line-height|background(?:-color)?|color|font-size)\s*:[^;"']*;?/gi, 'style="') },
-    onUpdate: cambio, onSelectionUpdate: () => { barra(); if (maquina) requestAnimationFrame(() => { const r = $('[data-rollo]'), y = ed?.view.coordsAtPos(ed.state.selection.head).top; if (y) r.scrollTop += y - innerHeight * .46; }); }, onTransaction: () => barra() });
+    onUpdate: cambio, onSelectionUpdate: () => { barra(); if (panel === 'inspirar') alMarcar(); if (maquina) requestAnimationFrame(() => { const r = $('[data-rollo]'), y = ed?.view.coordsAtPos(ed.state.selection.head).top; if (y) r.scrollTop += y - innerHeight * .46; }); }, onTransaction: () => barra() });
   armarBarra(); $('#hoja').classList.add('abierta'); $('[data-rollo]').scrollTop = 0; vestir(); pintarArbol(); estado('Guardado'); if (!tactil || !x.texto) setTimeout(() => ed?.commands.focus(x.texto ? 'start' : 'end', { scrollIntoView: false }), 60);
 }
 export function cerrar(sigue) {

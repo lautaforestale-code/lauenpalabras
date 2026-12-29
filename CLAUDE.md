@@ -23,6 +23,8 @@ Página personal de escritura de Lau (poemas, relatos, guiones). Una sola person
 
 ## Inspiración
 - `src/musa.js`: lee el texto y busca. Con Claude (`claude.use('sample')`) en la web; con un lector propio y archivos abiertos (Openverse, Wikimedia) en el archivo local.
+- `src/ia.js`: elige quién piensa. En claude.ai, Claude. En la web y el archivo local, Gemini gratis por la función `supabase/functions/musa`, que guarda las claves en `ajustes_servidor` y busca en la web con Tavily (o Wikipedia si no hay clave). Las claves nunca llegan al navegador.
+- Pedidos puntuales: `pedir` en `musa.js` y `pedidor` en `inspirar.js`. Sin IA conectada, la inspiración sigue andando con el lector propio.
 - `src/inspirar.js`: la mesa de hilos. Grande en la vista Inspirarme, en columna al lado de la hoja.
 - Regla: nunca escribe versos ni continúa el texto de Lau. Pregunta, muestra y propone ejercicios.
 
@@ -33,5 +35,5 @@ Página personal de escritura de Lau (poemas, relatos, guiones). Una sola person
 - Fotos en la web: conector MCP "Fotos LauEnPalabras", función `fotos` de Supabase. La dirección lleva una llave: no publicarla.
 
 ## Pendiente
-- IA fuera de la inspiración: apagada por decisión de Lau.
+- IA: en la inspiración y cuando Lau le pide algo puntual. Nunca cambia un texto sola: siempre toca él “Cambiar”.
 - LanguageTool: su API pública no admite pedidos automáticos. Se usa solo con botón y aviso.

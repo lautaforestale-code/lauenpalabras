@@ -190,3 +190,14 @@ dialog.papel{width:min(460px,94vw);max-height:90vh;padding:26px 28px;border:0;ba
 @media (prefers-reduced-motion:reduce){.h-carta,.h-revela,.h-mundo>svg path,.revelada img,.leyendo .h-texto{animation:none!important;transition:none!important}}
 #hoja .h-carta footer{background:none;color:inherit;padding:4px 0 0;position:static;gap:0 14px}
 #nube.ojo button{background:#ff5f9a;color:#1b0a10;font-weight:900;font-size:17px;padding:0 12px;min-height:34px}
+
+/* ---------- Pedirle algo ---------- */
+.h-pedidor{display:grid;gap:8px}.v-inspiracion .h-pedidor{background:#1b1412;padding:12px 16px 8px}.h-renglon{display:flex;gap:10px;align-items:flex-end}.h-pide{flex:1;min-width:0;border:0;resize:none;background:#fffaf0;color:#1b1412;font:400 17px/1.45 Literata,serif;padding:10px 12px;min-height:45px;overflow:auto}.h-pide::placeholder{color:#6b5a52}.h-renglon .fuerte{min-height:45px}
+.h-rapidos{display:flex;flex-wrap:wrap;gap:0 16px}.h-rapidos button{padding:0;min-height:38px;font-weight:700;text-decoration:underline;text-decoration-color:#ff3f7f;text-decoration-thickness:2px;text-underline-offset:4px}.h-sobre{display:flex;gap:12px;align-items:center}.h-sobre:empty{display:none}.h-sobre button{text-decoration:underline}.h-marcado{font-family:Literata,serif;font-size:15px;line-height:1.4}
+.h-ia{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;background:#ff9fc0;color:#1b1412;padding:12px 18px}.h-ia[hidden]{display:none}.h-ia p{flex:1 1 260px;margin:0;font-size:19px}
+.h-carta.t-respuesta{width:360px;background:#fffdf7}.t-respuesta>h2{display:none}.t-respuesta .h-pedido{font:700 18px/1.25 var(--ui);background:#1b1412;color:#fff1dc;margin:-22px -18px 14px;padding:22px 18px 12px}.h-pedido q{display:block;font:italic 400 15px/1.4 Literata,serif;margin-top:6px;opacity:.85}.t-respuesta .h-revela{height:110px}.t-respuesta{user-select:text}
+.h-opciones{list-style:none;margin:0;padding:0}.h-opciones li{border-top:1px solid #1b141226;padding:10px 0 2px}.h-opciones li>span{font:400 17px/1.45 Literata,serif;white-space:pre-line}.h-opciones li>small{margin:2px 0 0}.h-opciones li>div{display:flex;gap:16px}.h-opciones button{padding:0;min-height:36px;font-weight:700}.h-carta .h-fuentes{border-top:1px solid #1b141226;padding-top:8px;font-family:var(--ui);font-size:17px}
+.h-carta audio{width:100%;height:40px;margin:2px 0 8px;display:block}.h-carta.t-musica{width:270px;background:#d9c8f0}.t-colores{background:#fff}.h-tintas{display:grid;margin-bottom:10px}.h-carta .h-tintas button{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px;padding:0;min-height:44px;text-align:left}.h-tintas i{height:44px}.h-carta .h-tintas small{margin:0}
+.pasos ol{padding-left:22px;margin:6px 0 12px}.pasos li{margin-bottom:6px}
+@media (max-width:760px){.h-lugar .h-carta,.columna .h-carta{width:100%!important}.h-renglon .fuerte{padding:0 14px}}
+.columna .h-carta.t-respuesta,.columna .h-carta.t-musica{width:100%}

@@ -9,10 +9,10 @@ export function el(tag, props = {}, ...hijos) {
 export const boton = (texto, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, texto);
 
 /* dialogo({titulo, texto, campos:[{k, nombre, tipo, valor, opciones}], ok}) devuelve los valores o null */
-export function dialogo({ titulo, texto, campos = [], ok = 'Listo', cancelar = 'Cancelar', cuerpo, ancho }) {
+export function dialogo({ titulo, texto, campos = [], antes, ok = 'Listo', cancelar = 'Cancelar', cuerpo, ancho }) {
   return new Promise((fin) => {
     const d = el('dialog', { class: 'papel', 'aria-label': titulo, css: ancho ? `width:min(${ancho}px,94vw)` : '' }), f = el('form', { method: 'dialog' }); const ent = {};
-    f.append(el('h2', {}, titulo)); if (texto) f.append(el('p', {}, texto));
+    f.append(el('h2', {}, titulo)); if (texto) f.append(el('p', {}, texto)); if (antes) f.append(antes);
     for (const c of campos) {
       let e; if (c.opciones) e = el('select', {}, c.opciones.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return el('option', { value: v, selected: String(v) === String(c.valor) }, t); }));
       else if (c.tipo === 'area') e = el('textarea', { rows: c.filas || 4, value: c.valor || '' }); else if (c.tipo === 'si') e = el('input', { type: 'checkbox', checked: !!c.valor }); else e = el('input', { type: c.tipo || 'text', value: c.valor ?? '', placeholder: c.ayuda || '', step: c.paso || 'any', autocomplete: { email: 'email', password: 'current-password' }[c.tipo] || 'off' });
