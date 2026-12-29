@@ -178,7 +178,7 @@ export async function crearPared(op) {
   const enZ = (z) => { plano.constant = -z; return rayo.ray.intersectPlane(plano, new T.Vector3()); };
   const golpe = () => rayo.intersectObjects(papeles.filter((p) => !p.vuelo && !p.cae).map((p) => p.malla))[0];
   cv.addEventListener('pointermove', (e) => {
-    apuntar(e); const m = enZ(.4); mano.vx = Math.max(-.5, Math.min(.5, m.x - mano.x)); mano.vy = Math.max(-.5, Math.min(.5, m.y - mano.y)); mano.x = m.x; mano.y = m.y;
+    apuntar(e); const m = enZ(.4); if (!m) return; mano.vx = Math.max(-.5, Math.min(.5, m.x - mano.x)); mano.vy = Math.max(-.5, Math.min(.5, m.y - mano.y)); mano.x = m.x; mano.y = m.y;
     if (!toque) { const g = golpe(); const o = g?.object.userData.papel; if (sobre && sobre !== o) sobre.quiere = 0; sobre = o; if (o && o.clase !== 'soga') o.quiere = 1; cv.classList.toggle('apunta', !!o); return; }
     toque.lejos = Math.max(toque.lejos, Math.hypot(e.clientX - toque.x, e.clientY - toque.y));
     const o = toque.papel;
