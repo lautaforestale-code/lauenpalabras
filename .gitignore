@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-local
+dist-web
+.env*
+mis-textos.js
+LauEnPalabras.html
