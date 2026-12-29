@@ -28,8 +28,8 @@ async function pensar(a: any, clave?: string) {
   return await new Promise((bien, mal) => {
     let i = 0, vivos = 0, tope = 0, reloj = 0, fin = false; const cerrar = () => { fin = true; clearTimeout(reloj); corte.abort(); };
     const larga = () => {
-      clearTimeout(reloj); if (fin || i >= modelos.length) return; const m = modelos[i++]; vivos++; if (i < modelos.length) reloj = setTimeout(larga, i === 1 ? 7000 : 9000);
-      gemini(clave!, m, prompt, !!a.json, corte.signal).then((text) => { if (fin) return; console.log('contesto', m, Date.now() - t0); cerrar(); bien({ text, modelo: m }); }, (e: any) => {
+      clearTimeout(reloj); if (fin || i >= modelos.length) return; const m = modelos[i++]; vivos++; if (i < modelos.length) reloj = setTimeout(larga, i === 1 ? 5000 : 3000);
+      gemini(clave!, m, prompt, !!a.json, corte.signal).then((text) => { if (fin) return; console.log('contesto', m, Date.now() - t0); for (const x of modelos.slice(0, modelos.indexOf(m))) if ((descanso.get(x) || 0) < Date.now()) descanso.set(x, Date.now() + 60000); cerrar(); bien({ text, modelo: m }); }, (e: any) => {
         vivos--; if (fin) return; console.warn(m, Date.now() - t0, e?.status || e?.code || '', e?.message || String(e));
         if (e instanceof Falla) { cerrar(); return mal(e); }
         if (e?.status === 401 || e?.status === 403 || (e?.status === 400 && /api.?key/i.test(e.message))) { cerrar(); return mal(new Falla('clave', e.message)); }

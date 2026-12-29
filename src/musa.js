@@ -157,7 +157,7 @@ Respondé solo con este JSON. Lo que no haga falta va vacío:
       r = await sample.json(`${base}
 ${w ? `Buscá en la web: ${b.join(' / ')}.` : `RESULTADOS DE LA BÚSQUEDA:\n${fuentes(l)}`}
 Contestá el pedido con esto. Si las fuentes no alcanzan o se contradicen, decilo. Contalo con tus palabras, sin copiar.
-Respondé solo con este JSON: {${forma},"fuentes":[${w ? '{"titulo":"","url":"direcciones que aparecieron en la búsqueda"}' : 'los números de los resultados que usaste'}]}`, { signal: señal, cache: false, nivel: 'bien', ...(w ? { webSearch: true } : {}) });
+Respondé solo con este JSON: {${forma},"fuentes":[${w ? '{"titulo":"","url":"direcciones que aparecieron en la búsqueda"}' : 'los números de los resultados que usaste'}]}`, { signal: señal, cache: false, nivel: 'rapido', ...(w ? { webSearch: true } : {}) });
       usadas = (Array.isArray(r.fuentes) ? r.fuentes : []).map((x) => (w ? { titulo: txt(x?.titulo, 90), url: url(x?.url) } : l[+x - 1])).filter((x) => x?.url).slice(0, 4).map((x) => ({ titulo: x.titulo || new URL(x.url).hostname, url: x.url }));
     } else sinRed = true;
   }
