@@ -98,5 +98,7 @@ async function empezar() {
 }
 let fiesta = false;
 /* Cuando se publica una versión nueva, entra sola apenas no haya una hoja abierta. */
+/* Al abrir la página y al volver a ella, pregunta si hay una versión nueva. */
+if (navigator.serviceWorker) { const f = () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {}); }; setTimeout(f, 4000); document.addEventListener('visibilitychange', f); }
 if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { const i = setInterval(() => { if (!H.actual() && !document.querySelector('dialog[open]')) { clearInterval(i); location.reload(); } }, 1500); });
 empezar();
