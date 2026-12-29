@@ -4,10 +4,11 @@ import Dexie from 'dexie';
 export const db = new Dexie('lauenpalabras');
 db.version(1).stores({ piezas: 'id, proyecto, tipo', versiones: 'id, pieza, creada', archivos: 'id', meta: 'k' });
 
-export const TIPOS = ['Poema', 'Relato', 'Libre', 'Guion', 'Idea'];
+export const TIPOS = ['Poema', 'Relato', 'Libre', 'Guion', 'Canción', 'Idea'];
+export const esVerso = (p) => p?.tipo === 'Poema' || p?.tipo === 'Canción';
 export const ESTADOS = ['Idea', 'Borrador', 'En revisión', 'Terminado', 'Entregado'];
 export const piezas = new Map();
-export const ajustes = { luz: false, sonido: false, ambiente: false, proyecto: 'poesia', dicc: [], corrector: true, gramatica: true, autocorregir: true, ltUrl: '', metaDia: 0, dias: {}, zoom: 1, paginas: true };
+export const ajustes = { luz: false, sonido: false, ambiente: false, proyecto: 'poesia', dicc: [], corrector: true, gramatica: true, autocorregir: true, ltUrl: '', metaDia: 0, dias: {}, zoom: 1, paginas: true, rimas: false, paredViva: true, firma: '', ultimo: null, tironHora: '', letraLectura: 34 };
 const oyentes = new Set();
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 const avisar = (p, que) => oyentes.forEach((f) => f(p, que));
@@ -37,7 +38,7 @@ export const orden = (a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.creada.local
 export const proyectos = () => vivas((p) => p.tipo === 'Proyecto').sort(orden);
 export const textosDe = (id) => vivas((p) => p.proyecto === id && TIPOS.includes(p.tipo)).sort(orden);
 export const esTexto = (p) => TIPOS.includes(p.tipo);
-export const nombreDe = (p) => p.titulo || (p.texto || '').split('\n').find((l) => l.trim())?.trim().slice(0, 80) || (p.tipo === 'Idea' ? 'Idea vacía' : 'Sin título');
+export const nombreDe = (p) => p.titulo || (p.texto || '').split('\n').find((l) => l.trim() && !/^\s*\[.*\]\s*$/.test(l))?.trim().slice(0, 80) || (p.tipo === 'Idea' ? 'Idea vacía' : 'Sin título');
 
 export function crear(campos) {
   const p = { id: nuevoId(), titulo: '', texto: '', doc: null, tipo: 'Libre', proyecto: 'ideas', estado: campos.tipo === 'Idea' ? 'Idea' : 'Borrador', etiquetas: [], creada: ahora(), editada: ahora(), borrada: null, orden: Date.now(), ...campos };
@@ -73,6 +74,9 @@ export async function achicar(blob, max = 2000) {
     const r = await new Promise((f) => c.toBlob(f, 'image/webp', .86)); return r && r.size < blob.size ? r : blob;
   } catch { return blob; }
 }
+
+/* El cajón de recortes: lo que sale de un texto y vale la pena no perder. */
+export function recortar(t, p) { t = t.trim(); if (palabras(t) < 3) return null; const k = plano(t); if (vivas((x) => x.tipo === 'Recorte').some((x) => plano(x.texto) === k)) return null; return crear({ tipo: 'Recorte', proyecto: p?.proyecto || 'ideas', de: p?.id || null, texto: t.slice(0, 4000) }); }
 
 /* Diario: palabras escritas por día */
 export function contarDia(delta) { if (delta <= 0) return; const d = ajustes.dias, h = hoy(); d[h] = (d[h] || 0) + delta; ajustar('dias', d); }

@@ -14,12 +14,12 @@ export async function recibirArchivo(f, proyecto = null) {
   } catch (e) { console.warn(e); aviso('Guardé el PDF, pero no pude leer su contenido.'); }
   return D.guardarArchivo(f, f.name || 'Archivo', extra);
 }
-export async function grabar(proyecto) {
+export async function grabar(proyecto, nombre = 'Nota de voz') {
   if (!navigator.mediaDevices?.getUserMedia) { aviso('Este navegador no deja grabar desde acá.'); return null; }
   let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { aviso('Falta el permiso del micrófono.'); return null; }
   const r = new MediaRecorder(s), t = [], ini = Date.now(), reloj = el('p', { class: 'reloj' }, '0:00'); r.ondataavailable = (e) => t.push(e.data); r.start(500); const i = setInterval(() => { const n = Math.floor((Date.now() - ini) / 1000); reloj.textContent = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); }, 300);
   const ok = await dialogo({ titulo: 'Grabando', cuerpo: reloj, ok: 'Terminar y guardar', cancelar: 'Descartar' }); clearInterval(i); await new Promise((f) => { r.onstop = f; r.stop(); }); s.getTracks().forEach((x) => x.stop());
-  return ok ? D.guardarArchivo(new Blob(t, { type: r.mimeType.split(';')[0] || 'audio/webm' }), 'Nota de voz ' + D.hoy(), { proyecto }) : null;
+  return ok ? D.guardarArchivo(new Blob(t, { type: r.mimeType.split(';')[0] || 'audio/webm' }), nombre + ' ' + D.hoy(), { proyecto }) : null;
 }
 /* Visor: devuelve el nodo; citar(texto, página) se llama al copiar una cita. */
 export async function verPdf(id, citar) {

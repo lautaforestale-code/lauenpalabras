@@ -11,6 +11,9 @@ const llamar = async (d, señal) => { try { return await llamarMusa('pensar', d,
 const propia = async (prompt, o = {}) => ({ text: (await llamar({ prompt, nivel: o.nivel || 'rapido' }, o.signal)).text });
 propia.json = async (prompt, o = {}) => leerJson((await llamar({ prompt, json: true, nivel: o.nivel || 'bien' }, o.signal)).text);
 propia.limits = async () => ({}); propia.propia = true;
+const aB64 = (b) => new Promise((r, x) => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.onerror = x; l.readAsDataURL(b); });
+/* Manda fotos o audio junto con el pedido. Solo con la IA propia. */
+export async function mirar(prompt, medios, json) { if (enWeb) throw { code: 'aca_no' }; const m = []; for (const b of medios) m.push({ tipo: b.type, base64: await aB64(b) }); const { text } = await llamar({ prompt, json: !!json, nivel: 'bien', medios: m }); return json ? leerJson(text) : text; }
 export async function cabeza() { if (enWeb) return pedirClaude(); return (await hayIA()) ? propia : null; }
 
 /* Buscar afuera por el servidor. En la versión de Claude no hace falta: Claude busca solo. */

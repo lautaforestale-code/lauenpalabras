@@ -40,6 +40,8 @@ export function menu(x, y, items, cab) {
   function cerrar() { m.remove(); removeEventListener('pointerdown', fuera, true); removeEventListener('keydown', tecla, true); }
   setTimeout(() => addEventListener('pointerdown', fuera, true)); addEventListener('keydown', tecla, true); return m;
 }
+/* Hoja que sube desde abajo: para el celular. */
+export function hojita(titulo, ...n) { const cuerpo = el('div'), h = el('h2', {}, titulo), d = el('dialog', { class: 'hojita', 'aria-label': titulo || 'Más opciones' }, el('header', {}, h, boton('Cerrar', () => d.close())), cuerpo); d.onclick = (e) => { if (e.target === d) d.close(); }; d.onclose = () => d.remove(); cuerpo.append(...n); document.body.append(d); d.showModal(); return { cerrar: () => d.close(), poner(t, ...x) { h.textContent = t; cuerpo.replaceChildren(...x.filter(Boolean)); d.scrollTop = 0; } }; }
 export const bajo = (b, items) => { const r = b.getBoundingClientRect(); return menu(r.left, r.bottom + 4, items); };
 export function bajar(blob, nombre) { if (enWeb) return void guardarEnAparato(blob, nombre).catch((e) => e?.code !== 'cancelled' && e?.code !== 'declined' && aviso('No se bajó el archivo. Probá de nuevo y aceptá la descarga.')); const u = URL.createObjectURL(blob), a = el('a', { href: u, download: nombre }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
 export const archivoSeguro = (s) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Sin título';

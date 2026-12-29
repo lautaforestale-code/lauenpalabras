@@ -19,6 +19,8 @@ import { enWeb, conectar, alCerrarPieza, estadoNube } from './nube.js';
 import { ponerLlave } from './respaldo.js';
 import { GRANO, ruido } from './texturas.js';
 import { PLANTILLAS } from './plantillas.js';
+import { prepararCelular, seguir, marcarNav, entrada } from './celular.js';
+import './nuevo.css';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'); let volando = false, pared = null, volver = null;
 const frenado = () => D.ajustes.frenado ?? quieto.matches; D.ajustes.frenado = undefined; D.ajustes.respaldo = 0; D.ajustes.playlist = ''; D.ajustes.sembrado = false;
@@ -29,7 +31,7 @@ export function abrir(p) {
 }
 function alCerrarHoja(p) {
   document.body.classList.remove('escribiendo'); if (!p.texto.trim() && !p.titulo.trim() && !JSON.stringify(p.doc || '').includes('archivo') && Date.now() - Date.parse(p.creada) < 864e5) { D.destruir(p.id); pared?.sacar(p.id); pared?.poner(); } else pared?.cerrar(p);
-  alCerrarPieza(p.id); if (volver) { const v = volver; volver = null; VI.ir(v === 'tablero' ? 'tableros' : v); } else $('#escena').focus({ preventScroll: true }); recordar();
+  alCerrarPieza(p.id); if (volver) { const v = volver; volver = null; VI.ir(v === 'tablero' ? 'tableros' : v); } else $('#escena').focus({ preventScroll: true }); seguir(); marcarNav(); recordar();
 }
 function crearDe(t, proyecto) {
   const doc = t.c ? { type: 'doc', content: structuredClone(t.c) } : null, tx = (n) => (n.type === 'text' ? n.text : (n.content || []).map(tx).join(n.type === 'paragraph' || n.type === 'heading' ? '' : '\n'));
@@ -73,7 +75,7 @@ async function empezar() {
   $('#grano').style.backgroundImage = `url(${GRANO.toDataURL()})`; document.documentElement.style.setProperty('--fibra', `url(${ruido(180, .22).toDataURL()})`); document.documentElement.style.setProperty('--grano', `url(${GRANO.toDataURL()})`);
   try { await D.iniciar(); } catch (e) { console.error(e); $('#pista').textContent = 'Este navegador no me deja guardar. Probá con Chrome, fuera de una ventana de incógnito.'; }
   D.alFallar(() => aviso('No pude guardar el último cambio. Copiá el texto y bajá un respaldo.', 'Bajar', respaldo));
-  const conexion = conectar({ alEstado: marcarNube, abierta: () => H.actual()?.id, refrescar: () => { lugares(); if (VI.enVista()) { if (!['inspiracion', 'tablero'].includes(VI.enVista())) VI.pintar(); } else if (!H.actual()) pared?.poner(); } }); conexion.then(() => D.traerRemotos()); const hayNube = !D.ajustes.sembrado && await conexion;
+  const conexion = conectar({ alEstado: marcarNube, abierta: () => H.actual()?.id, refrescar: () => { D.traerRemotos(); lugares(); seguir(); if (VI.enVista()) { if (!['inspiracion', 'tablero'].includes(VI.enVista())) VI.pintar(); } else if (!H.actual()) pared?.poner(); } }); conexion.then(() => D.traerRemotos()); const hayNube = !D.ajustes.sembrado && await conexion;
   if (!D.ajustes.sembrado) {
     const { fundir } = await import('./exportar.js'); if (window.__misTextos) await fundir(window.__misTextos);
     if (!D.proyectos().length && !hayNube) [['poesia', 'Poemario', 'poemario'], ['relatos', 'Relatos', 'inventario'], ['cine', 'Cine', 'salida']].forEach(([id, titulo, arte], i) => D.crear({ id, tipo: 'Proyecto', proyecto: id, titulo, arte, orden: i, editada: '2020-01-01T00:00:00.000Z' }));
@@ -81,10 +83,12 @@ async function empezar() {
   }
   if (!D.proyectos().some((p) => p.id === D.ajustes.proyecto)) D.ajustes.proyecto = D.proyectos()[0]?.id;
   H.montar({ alCerrar: alCerrarHoja, alTeclear: () => { pared?.tecla(); sonido.tecla(); } });
-  VI.prepararVistas({ abrir, nueva: hojaNueva, alCerrar: () => pared?.poner(), festejar: () => { sonido.papel(); fiesta = true; }, respaldo, recibir, verArchivo, ambiente: sonido.ambiente, frenar: () => {} });
+  VI.prepararVistas({ abrir, nueva: hojaNueva, alCerrar: () => { pared?.poner(); seguir(); }, paredViva: () => pared?.clima(), festejar: () => { sonido.papel(); fiesta = true; }, respaldo, recibir, verArchivo, ambiente: sonido.ambiente, frenar: () => {} });
   $('#b-org').onclick = () => VI.ir('textos'); $('#b-insp').onclick = () => VI.ir('inspiracion'); $('#b-buscar').onclick = $('#v-buscar').onclick = buscarTodo; $('#b-luz').onclick = $('#h-luz').onclick = () => luz(!D.ajustes.luz); $('#b-nueva').onclick = () => hojaNueva();
   $('#idea-f').onsubmit = (e) => { e.preventDefault(); const t = $('#idea').value.trim(); if (!t) return $('#idea').focus(); $('#idea').value = ''; const p = tirarIdea(t); pared?.idea(p); marcarLugar('ideas'); if (!pared) aviso('Idea guardada.'); };
-  document.addEventListener('abrir-archivo', (e) => verArchivo(e.detail)); document.addEventListener('ir-a', (e) => abrir(D.piezas.get(e.detail))); document.addEventListener('importar', importar); document.addEventListener('hoja-nueva', () => { const pr = H.actual()?.proyecto; hojaNueva(pr); });
+  prepararCelular({ abrir, hojaNueva: () => hojaNueva(), buscar: buscarTodo, pared: () => pared, cancion: () => crearDe(PLANTILLAS.find((x) => x.tipo === 'Canción'), D.ajustes.proyecto), texto: (tipo, t = '') => { const l = t.trim(); abrir(D.crear({ tipo, proyecto: D.ajustes.proyecto, texto: l, doc: l ? { type: 'doc', content: l.split('\n').map((x) => ({ type: 'paragraph', ...(x ? { content: [{ type: 'text', text: x }] } : {}) })) } : null })); }, tirarIdea: (t) => { const p = tirarIdea(t); if (VI.enVista() || H.actual()) aviso('Pegada en la pared.'); else { pared?.idea(p); marcarLugar('ideas'); if (!pared) aviso('Idea guardada.'); } } }); seguir();
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (!e.data?.tiron) return; const q = new URL(e.data.tiron).searchParams; H.cerrar(); VI.cerrarVista(); entrada(q.get('ir'), q.get('p')); });
+  document.addEventListener('abrir-archivo', (e) => verArchivo(e.detail)); document.addEventListener('ir-a', (e) => abrir(D.piezas.get(e.detail))); document.addEventListener('importar', importar); document.addEventListener('taller', (e) => { H.cerrar(); VI.ir('taller', e.detail); }); document.addEventListener('hoja-nueva', () => { const pr = H.actual()?.proyecto; hojaNueva(pr); });
   addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }); addEventListener('drop', (e) => { if (e.defaultPrevented || !e.dataTransfer?.files.length) return; e.preventDefault(); recibir([...e.dataTransfer.files]); });
   let ultimoEsc = 0;
   addEventListener('keydown', async (e) => { const m = e.ctrlKey || e.metaKey; if (m && !e.shiftKey && e.key.toLowerCase() === 'k' && !document.activeElement?.closest?.('.ProseMirror')) { e.preventDefault(); buscarTodo(); } if (m && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); buscarTodo(); } if (m && e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); const r = await dialogo({ titulo: 'Tirá una idea', campos: [{ k: 't', nombre: 'Después la ordenás', tipo: 'area' }], ok: 'Pegar' }); if (r?.t.trim()) { tirarIdea(r.t.trim()); if (!H.actual() && !VI.enVista()) pared?.poner(); aviso('Pegada en la pared.'); } } if (e.key === 'Escape' && !document.querySelector('dialog[open],.menu,.sugerencias')) { if (H.actual()) { const ya = Date.now() - ultimoEsc < 600; ultimoEsc = Date.now(); if (ya || !document.activeElement?.closest?.('.ProseMirror,#h-titulo')) H.cerrar(); } else if (VI.cerrarVista()) pared?.poner(); } });
@@ -95,7 +99,7 @@ async function empezar() {
     const { crearPared } = await import('./pared.js'); pared = await crearPared({ frenado, abrir, escribiendo: () => !!H.actual(), tapada: () => !!VI.enVista(), alElegir: marcarLugar, tocar: () => { $('#pista').style.opacity = 0; } }); setInterval(() => { if (fiesta && !VI.enVista() && !H.actual()) { fiesta = false; pared.festejar(); } }, 400);
     setTimeout(bienvenida, 900); const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ hoja: H.actual()?.id || null })); const antes = hot?.data?.hoja; if (antes && D.piezas.get(antes)) setTimeout(() => abrir(D.piezas.get(antes)), 300);
   } catch (e) { console.error(e); $('#escena').hidden = true; VI.ir('textos'); aviso('Este navegador no pudo dibujar la pared en 3D. Todo lo demás funciona.'); }
-  window.__app = { D, H, VI, abrir, recibir, pared: () => pared }; const c = new URLSearchParams(location.search), comp = [c.get('titulo'), c.get('texto'), c.get('url')].filter(Boolean).join('\n'); if (comp) { pared?.idea(tirarIdea(comp)); history.replaceState(null, '', location.pathname); }
+  window.__app = { D, H, VI, abrir, recibir, pared: () => pared }; const c = new URLSearchParams(location.search), comp = [c.get('titulo'), c.get('texto'), c.get('url')].filter(Boolean).join('\n'); const que = c.get('ir'); if (que) { const pz = c.get('p'); history.replaceState(null, '', location.pathname); entrada(que, pz); } if (comp) { pared?.idea(tirarIdea(comp)); history.replaceState(null, '', location.pathname); }
 }
 let fiesta = false;
 /* Cuando se publica una versión nueva, entra sola apenas no haya una hoja abierta. */

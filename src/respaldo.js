@@ -32,7 +32,8 @@ export function nube(llamar, { cada = 20000, tope = 15e6 } = {}) {
 }
 /* La IA y los buscadores, por el mismo servidor y con la misma llave. */
 export const hayLlave = () => !!guardada();
-export async function llamarMusa(accion, datos = {}, signal) {
-  let r; try { r = await fetch(URL_NUBE.replace(/fotos$/, 'musa'), { method: 'POST', headers: { 'content-type': 'application/json', 'x-llave': guardada() || '' }, body: JSON.stringify({ accion, ...datos }), signal }); } catch (e) { if (signal?.aborted) throw e; throw { code: 'unavailable' }; }
+export const llamarAvisos = (accion, datos) => llamarMusa(accion, datos, undefined, 'avisos');
+export async function llamarMusa(accion, datos = {}, signal, donde = 'musa') {
+  let r; try { r = await fetch(URL_NUBE.replace(/fotos$/, donde), { method: 'POST', headers: { 'content-type': 'application/json', 'x-llave': guardada() || '' }, body: JSON.stringify({ accion, ...datos }), signal }); } catch (e) { if (signal?.aborted) throw e; throw { code: 'unavailable' }; }
   const d = await r.json().catch(() => ({})); if (!r.ok) throw { code: d.code || 'unavailable' }; return d;
 }

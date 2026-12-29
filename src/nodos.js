@@ -10,6 +10,8 @@ export const Parrafos = Extension.create({
     return [{ types: ['paragraph', 'heading'], attributes: {
       sangria: estilo('sangria', (v) => `margin-left:${v * 36}px`), primera: estilo('primera', (v) => `text-indent:${v}px`),
       interlinea: estilo('interlinea', (v) => `line-height:${v}`), antes: estilo('antes', (v) => `margin-top:${v}px`), despues: estilo('despues', (v) => `margin-bottom:${v}px`),
+      /* Otras maneras de decir el mismo verso: { i: cuál está puesta, l: [contenidos] }. El lugar de la puesta va en null. */
+      caminos: { default: null, keepOnSplit: false, parseHTML: (el) => { try { return JSON.parse(el.getAttribute('data-caminos')); } catch { return null; } }, renderHTML: (a) => (a.caminos?.l?.length > 1 ? { 'data-caminos': JSON.stringify(a.caminos), 'data-n': `${a.caminos.i + 1} de ${a.caminos.l.length}` } : {}) },
       variante: { default: null, parseHTML: (el) => el.getAttribute('data-variante'), renderHTML: (a) => (a.variante ? { 'data-variante': a.variante } : {}) }
     } }];
   },

@@ -94,6 +94,7 @@ export async function crearPared(op) {
     }
     paso(viento) {
       const { p, q, hogar: H, pega, fijo, nx, ny } = this, n = nx * ny, soltando = this.clase === 'soga';
+      if (this.baja) { const b = this.baja; b.v += (-b.d * 9 - b.v * 4.2) / 60; b.d += b.v / 60; if (Math.abs(b.d) < .004 && Math.abs(b.v) < .01) { b.d = 0; } this.ubicar(); for (let k = 1; k < H.length; k += 3) H[k] += b.d; if (!b.d) this.baja = null; }
       if (this.alza !== (this.quiere || 0)) { this.alza += ((this.quiere || 0) - this.alza) * .12; this.ubicar(); }
       if (this.caida) this.caida *= .9;
       if (Math.abs(this.caida) < .002) this.caida = 0;
@@ -140,7 +141,7 @@ export async function crearPared(op) {
   const DT2 = 1 / 3600, aux = new T.Vector3(), mano = { x: 0, y: 0, vx: 0, vy: 0 };
   let papeles = [];
   const pegarAfiche = (p, i) => { const o = new Papel({ ...lugar(i), clase: 'afiche', nx: 13, ny: 16, z: .035 + (i % 3) * .012, canvas: afiche(p), proyecto: p.id }); papeles.push(o); if (p.portada) D.db.archivos.get(p.portada).then(async (a) => { if (!a || !o.vivo) return; const c = afiche(p, await createImageBitmap(a.blob)); o.tex.image = c; o.tex.needsUpdate = true; }); return o; };
-  const de = (id) => papeles.find((p) => p.pieza === id && !p.cae);
+  const de = (id) => papeles.find((p) => p.pieza === id && !p.cae && !p.visita);
 
   /* Notas y hojas colgadas */
   let kn = 0;
@@ -196,6 +197,7 @@ export async function crearPared(op) {
   const soltar = (e) => {
     if (!toque) return; const { papel: o, lejos, oz } = toque, clic = e.type === 'pointerup' && lejos < 7; toque = null; cv.classList.remove('agarrando');
     if (!o) return; o.tiron = null; o.quiere = 0;
+    if (o.visita && lejos >= 7) return void soltarVisita(o);
     if (o.clase === 'nota' && lejos >= 7) { o.z = oz; o.ubicar(); const p = D.piezas.get(o.pieza); D.guardar(p, { x: o.x - xIdeas(), y: o.y }, true); sonido.pegar(); return; }
     if (!clic) return;
     if (o.proyecto) accion.proyecto(o.proyecto); else op.abrir(D.piezas.get(o.pieza));
@@ -226,7 +228,7 @@ export async function crearPared(op) {
     cableG.attributes.position.setXYZ(0, lx, ly + .3, 2.9); cableG.attributes.position.setXYZ(1, camX + 1.1 * a, 5, 2.9); cableG.attributes.position.needsUpdate = true;
     calor *= Math.exp(-dt * 2.2); dia += ((D.ajustes.luz ? 1 : 0) - dia) * k;
     const titila = op.frenado() ? 1 : 1 + Math.sin(t * 31) * .008 + (Math.sin(t * 1.7) > .995 ? -.25 : 0);
-    foco.intensity = (4.2 + calor * 1.6) * titila * (1 - dia * .5); foco.angle = .74 + dia * .2; cielo.intensity = 1.75 + dia * 2; cielo.color.setStyle('#8fa6e8').lerp(aux2.setStyle('#fff4e4'), dia);
+    foco.intensity = (4.2 + calor * 1.6) * titila * (1 - dia * .5); foco.angle = .74 + dia * .2; cielo.intensity = 1.75 * hora.fuerza + dia * 2; roja.intensity = 10 * hora.roja; if (gotas.visible) llover(dt); cielo.color.copy(hora.cielo).lerp(aux2.setStyle('#fff4e4'), dia);
 
     /* Un auto que pasa por la calle cada tanto */
     const c = (t % 13) / 3.4; auto.intensity = c < 1 && !op.frenado() ? Math.sin(c * Math.PI) * 1.7 * (1 - dia) : 0; auto.position.set(camX - 13 + c * 26, -1.5, 7); auto.target.position.set(camX - 9 + c * 18, .2, 0);
@@ -236,6 +238,25 @@ export async function crearPared(op) {
     R.render(S, cam);
   }
   const aux2 = new T.Color();
+
+  /* La pared viva: el color de la hora, lluvia algunos días y, cada tanto, un papel viejo que se cae para que lo releas. */
+  const NG = 220, gp = new Float32Array(NG * 6), gG = new T.BufferGeometry(); gG.setAttribute('position', new T.BufferAttribute(gp, 3)); const gotas = new T.LineSegments(gG, new T.LineBasicMaterial({ color: '#bcd0ee', transparent: true, opacity: .34 })); gotas.frustumCulled = false; gotas.visible = false; S.add(gotas); const gv = Array.from({ length: NG }, () => [azar(8, -8), azar(5, -5), azar(5.5, 1.5), azar(11, 7)]);
+  const hora = { cielo: new T.Color('#8fa6e8'), fuerza: 1, roja: 1 };
+  function clima() {
+    const v = D.ajustes.paredViva !== false, h = new Date().getHours() + new Date().getMinutes() / 60, dd = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), azarDia = (Math.sin(dd * 127.1) * 43758.5453) % 1; const T0 = [[0, '#6f86d8', .72, 1.25], [5, '#7f93dd', .8, 1.1], [7, '#ffb59a', 1.1, .8], [10, '#d5e2ff', 1.4, .5], [16, '#e8e0ff', 1.3, .6], [18.5, '#ff9d7a', 1.12, .9], [20.5, '#a58be0', .95, 1.1], [24, '#6f86d8', .72, 1.25]];
+    if (v) { const i = T0.findLastIndex((x) => x[0] <= h), a = T0[i], b = T0[i + 1] || a, k = b === a ? 0 : (h - a[0]) / (b[0] - a[0]); hora.cielo.setStyle(a[1]).lerp(new T.Color(b[1]), k); hora.fuerza = a[2] + (b[2] - a[2]) * k; hora.roja = a[3] + (b[3] - a[3]) * k; } else { hora.cielo.setStyle('#8fa6e8'); hora.fuerza = hora.roja = 1; }
+    gotas.visible = v && !op.frenado() && (window.__llueve ?? Math.abs(azarDia) < .28); return { lluvia: gotas.visible, fuerza: hora.fuerza };
+  }
+  clima(); setInterval(clima, 60000);
+  const llover = (dt) => { for (let i = 0; i < NG; i++) { const q = gv[i]; q[1] -= q[3] * dt; if (q[1] < -5) { q[1] = 5; q[0] = azar(8, -8); } const j = i * 6; gp[j] = camX + q[0]; gp[j + 1] = q[1]; gp[j + 2] = q[2]; gp[j + 3] = camX + q[0] - .03; gp[j + 4] = q[1] + .32; gp[j + 5] = q[2]; } gG.attributes.position.needsUpdate = true; };
+  let visita = null; const HOY = 'lep-visita';
+  function visitar(ya) {
+    if (visita?.vivo || (!ya && (D.ajustes.paredViva === false || op.frenado() || op.tapada() || op.escribiendo() || document.hidden || leer(HOY) === D.hoy()))) return null; const l = D.vivas((p) => D.esTexto(p) && p.tipo !== 'Idea' && p.proyecto !== D.ajustes.proyecto && (p.texto || '').length > 60 && !de(p.id)).sort((a, b) => a.editada.localeCompare(b.editada)).slice(0, 12), p = l[Math.random() * l.length | 0]; if (!p) return null; try { localStorage.setItem(HOY, D.hoy()); } catch {}
+    const ls = p.texto.split('\n').filter((x) => x.trim().length > 12 && !/^\[/.test(x)), i = Math.max(0, Math.random() * (ls.length - 2) | 0), [c] = lienzo(440, 400); dibujarNota({ ...p, tipo: 'Cita', texto: ls.slice(i, i + 3).join('\n'), autor: D.nombreDe(p) }, 3, c); const m = ancho() < 7 ? 0 : azar(1.6, -1.6);
+    const o = visita = new Papel({ clase: 'nota', w: 1.75, h: 1.59, nx: 8, ny: 8, x: camX + m, y: .15, z: .95, giro: azar(.16, -.16), k: 3, canvas: c, pieza: p.id }); o.visita = true; papeles.push(o); if (!op.frenado()) { for (let k = 1; k < o.p.length; k += 3) { o.p[k] += 5.4; o.p[k + 1] += 1.2; } o.q.set(o.p); o.baja = { d: 5.4, v: 0 }; } sonido.papel(); setTimeout(() => { if (o.vivo && !o.vuelo && !o.cae) soltarVisita(o); }, 40000); return p.id;
+  }
+  const soltarVisita = (o) => { o.pega.fill(0); o.fijo.fill(0); o.clase = 'soga'; o.cae = performance.now(); if (visita === o) visita = null; };
+  setTimeout(() => { visitar(); setInterval(visitar, 90000); }, 22000);
 
   /* Papelitos de colores al terminar un texto */
   let papelitos = null;
@@ -257,11 +278,11 @@ export async function crearPared(op) {
     poner() {
       const ids = D.proyectos().map((p) => [p.id, p.titulo, p.portada, p.semilla].join()).join('|');
       if (ids !== accion.firma) { accion.firma = ids; for (const o of papeles) if (o.clase !== 'soga') o.quitar(); papeles = papeles.filter((o) => o.vivo); D.proyectos().forEach(pegarAfiche); notas(); if (!D.proyectos().some((p) => p.id === D.ajustes.proyecto) && D.proyectos()[0]) { D.ajustar('proyecto', D.proyectos()[0].id); op.alElegir(D.ajustes.proyecto); } }
-      for (const o of papeles) if (o.clase === 'nota') { const p = D.piezas.get(o.pieza); if (!p || p.borrada || (p.tipo !== 'Cita' && p.proyecto !== 'ideas')) accion.sacar(o.pieza); }
+      for (const o of papeles) if (o.clase === 'nota' && !o.visita) { const p = D.piezas.get(o.pieza); if (!p || p.borrada || (p.tipo !== 'Cita' && p.proyecto !== 'ideas')) accion.sacar(o.pieza); }
       for (const p of D.vivas((x) => x.tipo === 'Idea' && x.proyecto === 'ideas')) if (!de(p.id)) nota(p); colgar(true); irA = topar(irA);
     },
     sacar(id) { const o = de(id); if (!o) return; o.vuelo = null; o.q.set(o.p); o.pega.fill(0); o.fijo.fill(0); o.clase = 'soga'; o.cae = performance.now(); },
-    tecla() { calor = Math.min(1, calor + .3); }, festejar, prueba: () => ({ papeles, camX, nivel })
+    tecla() { calor = Math.min(1, calor + .3); }, festejar, clima, visitar, prueba: () => ({ papeles, camX, nivel })
   };
   accion.firma = D.proyectos().map((p) => [p.id, p.titulo, p.portada, p.semilla].join()).join('|');
   requestAnimationFrame(dibujar);

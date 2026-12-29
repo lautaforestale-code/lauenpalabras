@@ -67,9 +67,9 @@ export const Corrector = Extension.create({
     const correr = async (view) => {
       if (view.isDestroyed) return; const m = o.modo(), orto = o.activo('corrector'), gram = o.activo('gramatica');
       const bs = bloques(view.state.doc), tipos = m === 'Guion' ? clasificar(bs.map(([b]) => textoDe(b))) : null;
-      const salta = (i) => tipos && !['accion', 'dialogo', 'centrado', 'sinopsis'].includes(tipos[i]), clave = (t) => (m === 'Poema' ? 'P' : 'R') + orto + gram + t;
+      const salta = (i) => tipos && !['accion', 'dialogo', 'centrado', 'sinopsis'].includes(tipos[i]), clave = (t) => (m === 'Poema' || m === 'Canción' ? 'P' : 'R') + orto + gram + t;
       const falta = [...new Set(bs.filter(([b], i) => !salta(i) && !st.cache.has(clave(textoDe(b)))).map(([b]) => textoDe(b)))];
-      if (falta.length) { const r = orto ? await lengua({ revisar: falta }) : falta.map(() => []); falta.forEach((t, i) => st.cache.set(clave(t), { orto: r[i], gram: gram ? revisar(t, m === 'Poema') : [] })); if (st.cache.size > 4000) st.cache.clear(); }
+      if (falta.length) { const r = orto ? await lengua({ revisar: falta }) : falta.map(() => []); falta.forEach((t, i) => st.cache.set(clave(t), { orto: r[i], gram: gram ? revisar(t, m === 'Poema' || m === 'Canción') : [] })); if (st.cache.size > 4000) st.cache.clear(); }
       if (view.isDestroyed) return; const doc = view.state.doc, sel = view.state.selection, D = [];
       bloques(doc).forEach(([b, ini], i) => {
         if (salta(i)) return; const t = textoDe(b), c = st.cache.get(clave(t)); if (!c) return; const usado = [];
@@ -112,11 +112,34 @@ export const Silabas = Extension.create({
     const correr = async (v) => {
       if (v.isDestroyed) return; if (!o.activo()) { if (eran) { eran = false; v.dispatch(v.state.tr.setMeta(kSil, DecorationSet.empty)); } return; } eran = true;
       const falta = [...new Set(bloques(v.state.doc).map(([b]) => b.textContent).filter((t) => !cache.has(t)))]; if (falta.length) (await lengua({ silabas: falta })).forEach((x, i) => cache.set(falta[i], x));
-      if (v.isDestroyed) return; v.dispatch(v.state.tr.setMeta('addToHistory', false).setMeta(kSil, DecorationSet.create(v.state.doc, bloques(v.state.doc).filter(([b]) => cache.get(b.textContent)).map(([b, i]) => Decoration.node(i - 1, i - 1 + b.nodeSize, { 'data-silabas': String(cache.get(b.textContent)) })))));
+      if (v.isDestroyed) return; v.dispatch(v.state.tr.setMeta('addToHistory', false).setMeta(kSil, DecorationSet.create(v.state.doc, bloques(v.state.doc).filter(([b]) => cache.get(b.textContent) && !esParte(b.textContent)).map(([b, i]) => Decoration.node(i - 1, i - 1 + b.nodeSize, { 'data-silabas': String(cache.get(b.textContent)) })))));
     };
     this.storage.ya = correr;
     return [new Plugin({ key: kSil, state: { init: () => DecorationSet.empty, apply: (tr, v) => tr.getMeta(kSil) || (tr.docChanged ? v.map(tr.mapping, tr.doc) : v) }, view: (v) => { reloj = setTimeout(() => correr(v), 60); return { update: (w, p) => { if (!p.doc.eq(w.state.doc)) { clearTimeout(reloj); reloj = setTimeout(() => correr(w), 250); } }, destroy: () => clearTimeout(reloj) }; }, props: { decorations: (s) => kSil.getState(s) } })];
   }
+});
+
+/* ---- Rimas de colores ---- */
+export const kRim = new PluginKey('rimas');
+export const Rimas = Extension.create({
+  name: 'rimas', addOptions: () => ({ activo: () => false }),
+  addProseMirrorPlugins() {
+    const o = this.options; let reloj, eran = false, turno = 0;
+    const correr = async (v) => {
+      if (v.isDestroyed) return; if (!o.activo()) { if (eran) { eran = false; v.dispatch(v.state.tr.setMeta(kRim, DecorationSet.empty).setMeta('addToHistory', false)); } return; } eran = true;
+      const t = ++turno, bs = bloques(v.state.doc), doc = v.state.doc, r = await lengua({ rimas: bs.map(([b]) => textoDe(b)) }); if (v.isDestroyed || t !== turno || !v.state.doc.eq(doc)) return;
+      v.dispatch(v.state.tr.setMeta('addToHistory', false).setMeta(kRim, DecorationSet.create(doc, bs.flatMap(([, ini], i) => r[i].map(([a, z, g, m]) => Decoration.inline(ini + a, ini + z, { class: `rima r${g}${m ? ' media' : ''}` }))))));
+    };
+    this.storage.ya = correr; const pedir = (v, ms) => { clearTimeout(reloj); reloj = setTimeout(() => correr(v).catch(console.error), ms); };
+    return [new Plugin({ key: kRim, state: { init: () => DecorationSet.empty, apply: (tr, v) => tr.getMeta(kRim) || (tr.docChanged ? v.map(tr.mapping, tr.doc) : v) }, view: (v) => { pedir(v, 60); return { update: (w, p) => { if (!p.doc.eq(w.state.doc)) pedir(w, 220); }, destroy: () => clearTimeout(reloj) }; }, props: { decorations: (s) => kRim.getState(s) } })];
+  }
+});
+/* ---- El verso elegido, y las partes de una canción: [Estribillo] ---- */
+export const esParte = (t) => /^\s*\[.{1,40}\]\s*$/.test(t);
+export const versoEn = (s) => { const f = s.selection.$from; for (let d = f.depth; d > 0; d--) if (f.node(d).isTextblock) return { pos: f.before(d), nodo: f.node(d), suelto: d === 1, n: f.index(0) }; return null; };
+export const Marcas = Extension.create({
+  name: 'marcas', addOptions: () => ({ elegido: () => false, cancion: () => false }),
+  addProseMirrorPlugins() { const o = this.options; return [new Plugin({ props: { decorations: (s) => { const d = []; if (o.elegido()) { const v = versoEn(s); if (v) d.push(Decoration.node(v.pos, v.pos + v.nodo.nodeSize, { class: 'elegido' })); } if (o.cancion()) s.doc.forEach((b, pos) => { if (b.isTextblock && esParte(b.textContent)) d.push(Decoration.node(pos, pos + b.nodeSize, { class: 'parte' })); }); return DecorationSet.create(s.doc, d); } } })]; }
 });
 
 /* ---- Hojas: corta el texto en páginas reales, también a mitad de un párrafo ---- */

@@ -1,6 +1,6 @@
 # LauEnPalabras
 
-Página personal de escritura de Lau (poemas, relatos, guiones). Una sola persona, costo cero, todo local.
+Página personal de escritura de Lau (poemas, relatos, guiones). Una sola persona, costo cero.
 
 ## Reglas
 - Nada se publica ni se sube sin el sí de Lau.
@@ -33,6 +33,20 @@ Página personal de escritura de Lau (poemas, relatos, guiones). Una sola person
 - `src/nube.js` y `src/respaldo.js`: una sola nube privada para la web, el archivo de la compu y la versión de Claude. Sin cuentas: cada aparato guarda una llave que llega en el link (`#llave=...`) o en `mis-textos.js`. La llave nunca va en el código ni en el repositorio.
 - En la nube gana lo más nuevo y queda una copia anterior por hora como mucho. Se ven en Historial de versiones.
 - Fotos en la web: conector MCP "Fotos LauEnPalabras", función `fotos` de Supabase. La dirección lleva una llave: no publicarla.
+
+## Celular
+- Hasta 760 px: `#h-movil` (una barra sobre el teclado), `#m-nav` (navegación abajo) y todo lo demás en Más. Estilos en `src/nuevo.css`, lógica en `src/celular.js` y en `armarMovil`/`verMas` de `hoja.js`. Botones de 44 px o más. Con el teclado abierto tienen que quedar por lo menos 320 px de texto.
+- Accesos del ícono: `?ir=idea|dictar|poema|foto|tiron&p=<id>`, los atiende `entrada`.
+
+## Herramientas
+- Verso: otras versiones en el atributo `caminos` del párrafo (`{i, l}`), panel `pintarVerso` en `hoja.js`. Rimas y partes de canción: `Rimas` y `Marcas` en `complementos.js`.
+- Lo borrado pasa solo al cajón (piezas de tipo `Recorte`) al cerrar la hoja.
+- `src/taller.js`, `taller2.js`, `fotos.js`: las mesas. `src/voz.js`: dictado, grabación y texto desde audio. `src/cine.js`: desglose, planos, clima y locaciones; se guarda en `p.rodaje` y nunca toca el guion.
+- `mirar` en `ia.js` manda fotos o audio a la IA. No anda en la versión de Claude.
+- La pared cambia con la hora y llueve algunos días: `clima` y `visitar` en `pared.js`.
+
+## Avisos
+- `supabase/functions/avisos`: Telegram (webhook con secreto, solo el chat de Lau) y el tirón por día. El aviso viaja vacío: el verso lo elige `public/tiron.js` en el teléfono. Lo dispara `pg_cron` cada 5 minutos con `private.tirar()`.
 
 ## Pendiente
 - IA: en la inspiración y cuando Lau le pide algo puntual. Nunca cambia un texto sola: siempre toca él “Cambiar”.
