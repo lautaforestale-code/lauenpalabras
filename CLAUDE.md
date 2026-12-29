@@ -1,6 +1,6 @@
 # LauEnPalabras
 
-Página personal de escritura de Lau (poemas, relatos, guiones). Una sola persona, costo cero.
+Página personal de escritura de Lau (poemas, relatos, guiones). Hasta diez espacios, cada uno con su código. Costo cero.
 
 ## Reglas
 - Nada se publica ni se sube sin el sí de Lau.
@@ -30,7 +30,7 @@ Página personal de escritura de Lau (poemas, relatos, guiones). Una sola person
 
 ## Versión web
 - `npm run web` arma `dist-web/index.html`. Vive como artifact privado en claude.ai (enlace guardado aparte). Nunca incluir `mis-textos.js`.
-- `src/nube.js` y `src/respaldo.js`: una sola nube privada para la web, el archivo de la compu y la versión de Claude. Sin cuentas: cada aparato guarda una llave que llega en el link (`#llave=...`) o en `mis-textos.js`. La llave nunca va en el código ni en el repositorio.
+- `src/nube.js` y `src/respaldo.js`: una sola nube privada para la web, el archivo de la compu y la versión de Claude. Cada aparato guarda una llave larga, que le da el servidor al entrar con el código. La llave nunca va en el código ni en el repositorio.
 - En la nube gana lo más nuevo y queda una copia anterior por hora como mucho. Se ven en Historial de versiones.
 - Fotos en la web: conector MCP "Fotos LauEnPalabras", función `fotos` de Supabase. La dirección lleva una llave: no publicarla.
 
@@ -41,9 +41,18 @@ Página personal de escritura de Lau (poemas, relatos, guiones). Una sola person
 ## Herramientas
 - Verso: otras versiones en el atributo `caminos` del párrafo (`{i, l}`), panel `pintarVerso` en `hoja.js`. Rimas y partes de canción: `Rimas` y `Marcas` en `complementos.js`.
 - Lo borrado pasa solo al cajón (piezas de tipo `Recorte`) al cerrar la hoja.
-- `src/taller.js`, `taller2.js`, `fotos.js`: las mesas. `src/voz.js`: dictado, grabación y texto desde audio. `src/cine.js`: desglose, planos, clima y locaciones; se guarda en `p.rodaje` y nunca toca el guion.
+- `src/taller.js`, `taller2.js`, `fotos.js`: las mesas. Lau eligió quedarse solo con tijera, afiche, sin frenar, revelar, obsesiones, cajón y fanzine: no sumar otras sin preguntarle. `src/voz.js`: dictado, grabación y texto desde audio. `src/cine.js`: desglose, planos, clima y locaciones; se guarda en `p.rodaje` y nunca toca el guion.
 - `mirar` en `ia.js` manda fotos o audio a la IA. No anda en la versión de Claude.
 - La pared cambia con la hora y llueve algunos días: `clima` y `visitar` en `pared.js`.
+
+## Espacios
+- `src/espacio.js` (entrada y Ajustes) y `supabase/functions/espacios`. El código corto se cambia por una llave larga por aparato; en la base quedan solo huellas. Ocho intentos cada 15 minutos por conexión, con tope general.
+- Lo de Lau sigue en `notas` y `copias`. Los demás, en `notas_de` y `copias_de`, siempre filtrados por espacio. En el navegador cada espacio tiene su base (`BASE` en `datos.js`).
+- `modelo` es la cuenta de muestra: Mara, inventada, en `src/modelo.txt`. Se carga sola y se repone desde Ajustes. Su código no va escrito acá.
+- Claves de la IA y Telegram: solo desde el espacio de Lau.
+
+## PDF con diseño
+- `src/bajada.js`: pdf-lib con las letras de `src/letras`. Seis diseños en `DISENOS`. La vista previa dibuja el mismo PDF que se baja. Siempre va el texto completo.
 
 ## Avisos
 - `supabase/functions/avisos`: Telegram (webhook con secreto, solo el chat de Lau) y el tirón por día. El aviso viaja vacío: el verso lo elige `public/tiron.js` en el teléfono. Lo dispara `pg_cron` cada 5 minutos con `private.tirar()`.

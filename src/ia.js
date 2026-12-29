@@ -3,6 +3,7 @@
 import { pedirClaude, enWeb } from './nube.js';
 import { llamarMusa, hayLlave } from './respaldo.js';
 import { dialogo, aviso, el } from './ui.js';
+import * as D from './datos.js';
 
 let estado = null, web = false;
 export async function hayIA(otra) { if (enWeb) return !!(await pedirClaude()); if (!hayLlave()) return false; if (estado === null || otra) { try { const r = await llamarMusa('estado'); estado = r.ia; web = r.web; } catch { return false; } } return estado; }
@@ -27,7 +28,7 @@ const CLAVES = {
 };
 /* Devuelve true si quedó conectada. */
 export async function conectarIA(cual = 'gemini') {
-  if (enWeb) { aviso('Acá piensa Claude. Aceptá el permiso cuando lo pregunte.'); return false; } if (!hayLlave()) { aviso('Primero conectá tu nube con el link privado.'); return false; }
+  if (enWeb) { aviso('Acá piensa Claude. Aceptá el permiso cuando lo pregunte.'); return false; } if (!hayLlave()) { aviso('Primero entrá a tu espacio.'); return false; } if (!D.esLau) { aviso('La IA la conecta Lau desde su espacio.'); return false; }
   const k = CLAVES[cual], x = await dialogo({ titulo: k.titulo, texto: k.texto, ancho: 560, antes: el('div', { class: 'pasos' }, el('ol', {}, k.pasos()), el('p', {}, k.ojo)), campos: [{ k: 'v', nombre: 'Clave', tipo: 'password', ayuda: 'Pegala acá' }], ok: 'Conectar' });
   if (!x?.v.trim()) return false; aviso('Probando la clave.');
   try { const r = await llamarMusa('clave', { cual, valor: x.v.trim() }); estado = r.ia; web = r.web; aviso(k.bien); return true; }

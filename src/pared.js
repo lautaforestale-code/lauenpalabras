@@ -145,7 +145,7 @@ export async function crearPared(op) {
 
   /* Notas y hojas colgadas */
   let kn = 0;
-  const nota = (p) => { if (p.x == null) D.guardar(p, lugarLibre(), true); const [c] = lienzo(440, 400), k = kn++; p.tono ??= k % 5; dibujarNota(p, p.tono, c); const o = new Papel({ clase: 'nota', w: 1.28, h: 1.16, nx: 8, ny: 8, x: p.x + xIdeas(), y: p.y, z: .05 + (k % 7) * .014, giro: ((k * 37) % 13 - 6) * .016, k: p.tono, canvas: c, pieza: p.id }); papeles.push(o); return o; };
+  const nota = (p) => { if (p.x == null) D.meter(Object.assign(p, lugarLibre())); const [c] = lienzo(440, 400), k = kn++; p.tono ??= k % 5; dibujarNota(p, p.tono, c); const o = new Papel({ clase: 'nota', w: 1.28, h: 1.16, nx: 8, ny: 8, x: p.x + xIdeas(), y: p.y, z: .05 + (k % 7) * .014, giro: ((k * 37) % 13 - 6) * .016, k: p.tono, canvas: c, pieza: p.id }); papeles.push(o); return o; };
   const notas = () => { D.vivas((p) => p.tipo === 'Idea' && p.proyecto === 'ideas').sort(D.orden).slice(-40).forEach(nota); D.vivas((p) => p.tipo === 'Cita').sort(() => Math.random() - .5).slice(0, 3).forEach(nota); };
   const ancho = () => 2 * 9 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
   const xDe = (id) => lugar(Math.max(0, D.proyectos().findIndex((p) => p.id === id))).x;

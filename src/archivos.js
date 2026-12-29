@@ -5,6 +5,9 @@ import * as D from './datos.js';
 import { el, boton, dialogo, aviso, bajar } from './ui.js';
 let puerto; const abrirPdf = async (blob) => { puerto ||= new pdfjs.PDFWorker({ port: new PdfObrero() }); return pdfjs.getDocument({ data: await blob.arrayBuffer(), worker: puerto, isEvalSupported: false }).promise; };
 
+/* Vista previa: dibuja las primeras páginas de un PDF. */
+export async function verPaginas(bytes, caja, max, sigue) { const d = await abrirPdf(new Blob([bytes])), l = []; try { for (let i = 1; i <= Math.min(d.numPages, max); i++) { const g = await d.getPage(i), v0 = g.getViewport({ scale: 1 }), v = g.getViewport({ scale: 560 / v0.width }), c = el('canvas', { width: v.width, height: v.height, role: 'img', 'aria-label': 'Página ' + i }); await g.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise; if (!sigue()) return; l.push(c); if (i === 1) caja.replaceChildren(c); else caja.append(c); } } finally { d.loadingTask.destroy(); } }
+
 export async function recibirArchivo(f, proyecto = null) {
   if (f.type.startsWith('image/')) return D.guardarArchivo(await D.achicar(f), f.name || 'Imagen', { proyecto });
   const extra = { proyecto };

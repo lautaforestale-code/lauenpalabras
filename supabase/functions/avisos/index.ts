@@ -5,8 +5,10 @@ const BASE = Deno.env.get('SUPABASE_URL')!, sb = createClient(BASE, Deno.env.get
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, x-llave', 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Max-Age': '86400' };
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 class Falla extends Error { constructor(public code: string) { super(code); } }
-const HUELLA = '51e3d14bf33fc59a6041a692f4cc3f11e9021aee2d419ecc699adb2300f830d2';
+/* De quien es la llave: la de Lau se compara por su huella; las demas se buscan en la base. */
+const LAU = '51e3d14bf33fc59a6041a692f4cc3f11e9021aee2d419ecc699adb2300f830d2';
 const huella = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function quien(llave: string | null): Promise<string | null> { if (!llave || llave.length > 200) return null; const h = await huella(llave); if (h === LAU) return 'lau'; const { data, error } = await sb.rpc('espacio_de', { p_huella: h }); if (error) throw error; return data || null; }
 const leer = async (k: string) => { const { data, error } = await sb.from('ajustes_servidor').select('v').eq('k', k).maybeSingle(); if (error) throw error; return data?.v as string | undefined; };
 const poner = async (k: string, v: string) => { const { error } = await sb.from('ajustes_servidor').upsert({ k, v, cambiada: new Date().toISOString() }); if (error) throw error; };
 const quitar = async (...ks: string[]) => { const { error } = await sb.from('ajustes_servidor').delete().in('k', ks); if (error) throw error; };
@@ -52,8 +54,8 @@ Deno.serve(async (req) => {
   try {
     const deTg = req.headers.get('x-telegram-bot-api-secret-token'); if (deTg) { if (deTg !== await leer('telegram_secreto')) return json({}, 401); esperar(mensaje(await req.json())); return json({}); }
     const s = req.headers.get('x-secreto'); if (s) { if (s !== await leer('secreto')) return json({}, 401); const { data, error } = await sb.rpc('tirones_pendientes'); if (error) throw error; for (const p of data || []) await empujar(p as string).catch(console.error); return json({ n: data?.length || 0 }); }
-    if (await huella(req.headers.get('x-llave') || '') !== HUELLA) return json({ code: 'llave' }, 401);
-    const a = await req.json();
+    const yo = await quien(req.headers.get('x-llave')); if (!yo) return json({ code: 'llave' }, 401);
+    const a = await req.json(); if (yo !== 'lau' && String(a.accion || '').startsWith('telegram')) throw new Falla('pedido');
     if (a.accion === 'telegram_estado') { const [bot, chat, codigo] = await Promise.all([leer('telegram_bot'), leer('telegram_chat'), leer('telegram_codigo')]); return json({ bot: bot || null, listo: !!chat, codigo: chat ? null : codigo || null }); }
     if (a.accion === 'telegram_conectar') {
       const v = String(a.valor || '').trim(); if (!/^\d{5,16}:[\w-]{30,60}$/.test(v)) throw new Falla('clave'); let yo; try { yo = await tg(v, 'getMe'); } catch (e: any) { if ([401, 404].includes(e?.status)) throw new Falla('clave'); throw e; }

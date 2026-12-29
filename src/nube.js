@@ -42,6 +42,9 @@ async function subir(id) {
 function programar(id, t = 1200) { if (!col) return; clearTimeout(espera.get(id)); poner('subiendo'); espera.set(id, setTimeout(() => { espera.delete(id); subir(id); }, t)); }
 function apurar() { for (const [id, t] of espera) { clearTimeout(t); espera.delete(id); subir(id); } }
 
+/* Sube ya lo que falta y espera hasta ocho segundos. */
+export async function apurarNube() { apurar(); for (let i = 0; i < 40 && (espera.size || subiendo.size); i++) await new Promise((r) => setTimeout(r, 200)); }
+
 async function recibirDoc(id, d) {
   if (id === '~ajustes') { const a = abrirDoc(d); if (!a) return; const dias = { ...D.ajustes.dias }; for (const [k, v] of Object.entries(a.dias || {})) dias[k] = Math.max(dias[k] || 0, v); D.ajustar('dias', dias, true); D.ajustar('dicc', [...new Set([...D.ajustes.dicc, ...(a.dicc || [])])], true); if (a.playlist) D.ajustar('playlist', a.playlist, true); if (a.metaDia) D.ajustar('metaDia', a.metaDia, true); return; }
   if (id.startsWith('~a-')) { const a = abrirDoc(d); if (a && !(await D.db.archivos.get(a.id))) D.remotos.set(a.id, a); return; }

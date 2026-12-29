@@ -16,7 +16,7 @@ import * as H from './hoja.js';
 import * as VI from './vistas.js';
 import * as sonido from './sonido.js';
 import { enWeb, conectar, alCerrarPieza, estadoNube } from './nube.js';
-import { ponerLlave } from './respaldo.js';
+import { pasar, reentrar, invitarCodigo } from './espacio.js';
 import { GRANO, ruido } from './texturas.js';
 import { PLANTILLAS } from './plantillas.js';
 import { prepararCelular, seguir, marcarNav, entrada } from './celular.js';
@@ -62,8 +62,8 @@ async function recibir(files) {
 async function importar() { const { TRAE } = await import('./exportar.js'), { elegirArchivo } = await import('./ui.js'); recibir(await elegirArchivo(TRAE, true)); }
 const respaldo = async () => (await import('./exportar.js')).bajarRespaldo();
 const NUBE = { conectando: 'Conectando', subiendo: 'Guardando en la nube', 'al día': 'Guardado en la nube', 'sin conexión': 'Sin conexión: guardado acá', 'solo acá': 'Guardado en este aparato', llena: 'La nube está llena', grande: 'Hay un texto muy grande para la nube' };
-function marcarNube(e) { const n = $('#nube'); n.hidden = false; n.classList.toggle('ojo', ['sin llave', 'mala llave', 'solo acá'].includes(e)); n.replaceChildren(e === 'sin llave' || e === 'mala llave' ? boton('Sin respaldo: conectar', conectarNube) : NUBE[e] || ''); }
-async function conectarNube() { const x = await dialogo({ titulo: 'Conectar tu nube', texto: 'Pegá tu link privado. Se hace una sola vez en cada aparato y desde ahí todo lo que escribas queda respaldado.', campos: [{ k: 'l', nombre: 'Link o llave' }], ok: 'Conectar' }); if (x?.l.trim()) { ponerLlave(x.l); location.reload(); } }
+function marcarNube(e) { const n = $('#nube'); n.hidden = false; n.classList.toggle('ojo', ['sin llave', 'mala llave', 'solo acá'].includes(e)); n.replaceChildren(e === 'sin llave' || e === 'mala llave' ? boton('Sin respaldo: entrar', conectarNube) : (D.esLau || !NUBE[e] ? '' : D.espacio.nombre + '. ') + (NUBE[e] || '')); }
+const conectarNube = () => reentrar();
 function bienvenida() { if (!enWeb || estadoNube() !== 'al día' && estadoNube() !== 'subiendo' || D.vivas(D.esTexto).length) return; dialogo({ titulo: 'Traé tus textos', texto: 'En la página de tu compu entrá a Organizar, Ajustes y tocá “Bajar respaldo completo”. Después elegí ese archivo acá. Se hace una sola vez: queda todo en tu nube privada y lo ves también en el celular.', ok: 'Elegir el respaldo', cancelar: 'Empezar de cero' }).then((x) => x && importar()); }
 function recordar() { if (['al día', 'subiendo', 'conectando', 'sin conexión'].includes(estadoNube())) return; const u = D.ajustes.respaldo || 0, n = D.vivas(D.esTexto).length; if (n > 2 && Date.now() - u > 7 * 864e5 && !recordar.ya) { recordar.ya = true; setTimeout(() => aviso(u ? 'Hace más de una semana que no bajás un respaldo.' : 'Tus textos viven en este navegador. Conviene bajar un respaldo.', 'Bajar', respaldo), 1500); } }
 
@@ -73,12 +73,13 @@ const marcarLugar = (id) => { for (const b of $('#lugares').children) b.setAttri
 
 async function empezar() {
   $('#grano').style.backgroundImage = `url(${GRANO.toDataURL()})`; document.documentElement.style.setProperty('--fibra', `url(${ruido(180, .22).toDataURL()})`); document.documentElement.style.setProperty('--grano', `url(${GRANO.toDataURL()})`);
+  await pasar();
   try { await D.iniciar(); } catch (e) { console.error(e); $('#pista').textContent = 'Este navegador no me deja guardar. Probá con Chrome, fuera de una ventana de incógnito.'; }
   D.alFallar(() => aviso('No pude guardar el último cambio. Copiá el texto y bajá un respaldo.', 'Bajar', respaldo));
   const conexion = conectar({ alEstado: marcarNube, abierta: () => H.actual()?.id, refrescar: () => { D.traerRemotos(); lugares(); seguir(); if (VI.enVista()) { if (!['inspiracion', 'tablero'].includes(VI.enVista())) VI.pintar(); } else if (!H.actual()) pared?.poner(); } }); conexion.then(() => D.traerRemotos()); const hayNube = !D.ajustes.sembrado && await conexion;
   if (!D.ajustes.sembrado) {
-    const { fundir } = await import('./exportar.js'); if (window.__misTextos) await fundir(window.__misTextos);
-    if (!D.proyectos().length && !hayNube) [['poesia', 'Poemario', 'poemario'], ['relatos', 'Relatos', 'inventario'], ['cine', 'Cine', 'salida']].forEach(([id, titulo, arte], i) => D.crear({ id, tipo: 'Proyecto', proyecto: id, titulo, arte, orden: i, editada: '2020-01-01T00:00:00.000Z' }));
+    const { fundir } = await import('./exportar.js'); if (window.__misTextos && D.esLau) await fundir(window.__misTextos);
+    if (D.espacio.id === 'modelo' && !D.vivas(D.esTexto).length) await (await import('./modelo.js')).reponer(); if (!D.proyectos().length && !hayNube) [['poesia', 'Poemario', 'poemario'], ['relatos', 'Relatos', 'inventario'], ['cine', 'Cine', 'salida']].forEach(([id, titulo, arte], i) => D.crear({ id, tipo: 'Proyecto', proyecto: id, titulo, arte, orden: i, editada: '2020-01-01T00:00:00.000Z' }));
     D.ajustar('proyecto', D.proyectos()[0]?.id); D.ajustar('sembrado', true);
   }
   if (!D.proyectos().some((p) => p.id === D.ajustes.proyecto)) D.ajustes.proyecto = D.proyectos()[0]?.id;
@@ -97,7 +98,7 @@ async function empezar() {
   try {
     await Promise.race([Promise.all(['400 40px "Alfa Slab One"', '900 40px "Sofia Sans Extra Condensed"', '700 40px "Sofia Sans Extra Condensed"', '500 40px "Sofia Sans Extra Condensed"', '400 30px "Courier Prime"'].map((f) => document.fonts.load(f, 'aéñ'))), new Promise((r) => setTimeout(r, 4000))]);
     const { crearPared } = await import('./pared.js'); pared = await crearPared({ frenado, abrir, escribiendo: () => !!H.actual(), tapada: () => !!VI.enVista(), alElegir: marcarLugar, tocar: () => { $('#pista').style.opacity = 0; } }); setInterval(() => { if (fiesta && !VI.enVista() && !H.actual()) { fiesta = false; pared.festejar(); } }, 400);
-    setTimeout(bienvenida, 900); const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ hoja: H.actual()?.id || null })); const antes = hot?.data?.hoja; if (antes && D.piezas.get(antes)) setTimeout(() => abrir(D.piezas.get(antes)), 300);
+    setTimeout(bienvenida, 900); setTimeout(invitarCodigo, 3500); const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ hoja: H.actual()?.id || null })); const antes = hot?.data?.hoja; if (antes && D.piezas.get(antes)) setTimeout(() => abrir(D.piezas.get(antes)), 300);
   } catch (e) { console.error(e); $('#escena').hidden = true; VI.ir('textos'); aviso('Este navegador no pudo dibujar la pared en 3D. Todo lo demás funciona.'); }
   window.__app = { D, H, VI, abrir, recibir, pared: () => pared }; const c = new URLSearchParams(location.search), comp = [c.get('titulo'), c.get('texto'), c.get('url')].filter(Boolean).join('\n'); const que = c.get('ir'); if (que) { const pz = c.get('p'); history.replaceState(null, '', location.pathname); entrada(que, pz); } if (comp) { pared?.idea(tirarIdea(comp)); history.replaceState(null, '', location.pathname); }
 }

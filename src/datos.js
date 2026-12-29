@@ -1,14 +1,18 @@
 /* Datos: todo vive en memoria y se escribe al instante en la base del navegador (IndexedDB). */
 import Dexie from 'dexie';
 
-export const db = new Dexie('lauenpalabras');
+/* Cada espacio tiene su propia base en el navegador. La de Lau conserva el nombre de siempre. */
+const leerEspacio = () => { try { return JSON.parse(localStorage.getItem('lep-espacio')) || null; } catch { return null; } };
+export const espacio = leerEspacio() || { id: 'lau', nombre: 'Lau' }, esLau = espacio.id === 'lau', BASE = esLau ? 'lauenpalabras' : 'lauenpalabras-' + espacio.id;
+export const firma = () => ajustes.firma || espacio.nombre;
+export const db = new Dexie(BASE);
 db.version(1).stores({ piezas: 'id, proyecto, tipo', versiones: 'id, pieza, creada', archivos: 'id', meta: 'k' });
 
 export const TIPOS = ['Poema', 'Relato', 'Libre', 'Guion', 'Canción', 'Idea'];
 export const esVerso = (p) => p?.tipo === 'Poema' || p?.tipo === 'Canción';
 export const ESTADOS = ['Idea', 'Borrador', 'En revisión', 'Terminado', 'Entregado'];
 export const piezas = new Map();
-export const ajustes = { luz: false, sonido: false, ambiente: false, proyecto: 'poesia', dicc: [], corrector: true, gramatica: true, autocorregir: true, ltUrl: '', metaDia: 0, dias: {}, zoom: 1, paginas: true, rimas: false, paredViva: true, firma: '', ultimo: null, tironHora: '', letraLectura: 34 };
+export const ajustes = { luz: false, sonido: false, ambiente: false, proyecto: 'poesia', dicc: [], corrector: true, gramatica: true, autocorregir: true, ltUrl: '', metaDia: 0, dias: {}, zoom: 1, paginas: true, rimas: false, paredViva: true, firma: '', ultimo: null, tironHora: '', letraLectura: 34, bajada: null, tijera: null };
 const oyentes = new Set();
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 const avisar = (p, que) => oyentes.forEach((f) => f(p, que));

@@ -1,13 +1,14 @@
 /* La cabeza de LauEnPalabras: piensa con Gemini (uso gratuito) y busca en la web con Tavily; sin clave de Tavily, usa Wikipedia.
-   Las claves viven en la tabla ajustes_servidor y no salen nunca de aca. Solo responde a quien trae la llave de Lau,
-   que se compara por su huella para no escribirla en el codigo. */
+   Las claves viven en la tabla ajustes_servidor y no salen nunca de aca. Solo responde a quien trae la llave de un espacio. */
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, x-llave', 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Max-Age': '86400' };
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 class Falla extends Error { constructor(public code: string, m = '') { super(m || code); } }
-const HUELLA = '51e3d14bf33fc59a6041a692f4cc3f11e9021aee2d419ecc699adb2300f830d2';
+/* De quien es la llave: la de Lau se compara por su huella; las demas se buscan en la base. */
+const LAU = '51e3d14bf33fc59a6041a692f4cc3f11e9021aee2d419ecc699adb2300f830d2';
 const huella = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function quien(llave: string | null): Promise<string | null> { if (!llave || llave.length > 200) return null; const h = await huella(llave); if (h === LAU) return 'lau'; const { data, error } = await sb.rpc('espacio_de', { p_huella: h }); if (error) throw error; return data || null; }
 
 /* ---------- Clave ---------- */
 const leerClave = async (k = 'gemini') => { const { data, error } = await sb.from('ajustes_servidor').select('v').eq('k', k).maybeSingle(); if (error) throw error; return data?.v as string | undefined; };
@@ -65,11 +66,11 @@ async function musica(titulo: string, autor: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS }); if (req.method !== 'POST') return json({ code: 'metodo' }, 405);
   const propio = req.headers.get('x-secreto'), interno = !!propio && propio === await leerClave('secreto').catch(() => undefined);
-  if (!interno && await huella(req.headers.get('x-llave') || '') !== HUELLA) return json({ code: 'llave' }, 401);
   try {
-    const a = await req.json();
+    const yo = interno ? 'lau' : await quien(req.headers.get('x-llave')); if (!yo) return json({ code: 'llave' }, 401); const a = await req.json();
     if (a.accion === 'estado') return json({ ia: !!(await leerClave()), web: !!(await leerClave('tavily')) });
     if (a.accion === 'clave') {
+      if (yo !== 'lau') throw new Falla('pedido'); /* Las claves las pone solo Lau. */
       const k = a.cual === 'tavily' ? 'tavily' : 'gemini', v = String(a.valor || '').trim();
       if (!v) { const { error } = await sb.from('ajustes_servidor').delete().eq('k', k); if (error) throw error; }
       else {

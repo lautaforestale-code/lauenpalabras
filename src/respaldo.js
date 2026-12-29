@@ -1,13 +1,16 @@
 /* La nube privada de Lau, la misma para la web, el archivo de la compu y la versión dentro de Claude.
-   No hay cuentas: cada aparato guarda una llave que llega una sola vez en el link (#llave=...). Acá no va escrita nunca. */
+   Cada aparato guarda una llave larga que el servidor le da cuando se entra con el código del espacio (ver espacio.js). Acá no va escrita nunca. */
 const URL_NUBE = 'https://ctsyueqfdyfmcglfakrl.supabase.co/functions/v1/fotos', K = 'lep-llave';
 const guardada = () => { try { return localStorage.getItem(K); } catch { return null; } };
+const FUERA = 'lep-fuera', poner = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }, leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+/* El link viejo con #llave=... sigue andando y es siempre el espacio de Lau. Devuelve 'recargar' si este aparato estaba en otro espacio. */
 export function llave() {
-  const m = location.hash.match(/llave=([\w-]{10,})/); if (m) { ponerLlave(m[1]); history.replaceState(null, '', location.pathname + location.search); return m[1]; }
-  if (globalThis.__llave && !guardada()) ponerLlave(globalThis.__llave); return guardada();
+  const m = location.hash.match(/llave=([\w-]{10,})/); if (m) { const otro = !!leer('lep-espacio'); quedar(m[1], null); history.replaceState(null, '', location.pathname + location.search); return otro ? 'recargar' : m[1]; }
+  if (globalThis.__llave && !guardada() && !leer(FUERA)) poner(K, globalThis.__llave); return guardada();
 }
-export function ponerLlave(v) { const m = String(v).match(/llave=([\w-]{10,})/), k = m ? m[1] : String(v).trim(); try { localStorage.setItem(K, k); } catch {} return k; }
-export const linkPrivado = () => (guardada() ? location.origin + location.pathname + '#llave=' + guardada() : null);
+/* Este aparato queda adentro de un espacio. */
+export function quedar(k, e) { poner(K, k); poner('lep-espacio', e && e.id !== 'lau' ? JSON.stringify({ id: e.id, nombre: e.nombre }) : null); poner(FUERA, null); try { caches.open('lep').then((c) => c.put('espacio', new Response(e?.id && e.id !== 'lau' ? 'lauenpalabras-' + e.id : 'lauenpalabras'))).catch(() => {}); } catch {} }
+export function salir() { poner(K, null); poner('lep-espacio', null); poner(FUERA, '1'); }
 export function porInternet() {
   return async (datos) => { const c = JSON.stringify(datos), r = await fetch(URL_NUBE, { method: 'POST', headers: { 'content-type': 'application/json', 'x-llave': guardada() || '' }, body: c, keepalive: c.length < 50000 }).catch(() => { throw { code: 'unavailable' }; }); if (r.status === 401) throw { code: 'llave' }; if (!r.ok) throw { code: 'unavailable', message: await r.text() }; return r.json(); };
 }
@@ -35,5 +38,6 @@ export const hayLlave = () => !!guardada();
 export const llamarAvisos = (accion, datos) => llamarMusa(accion, datos, undefined, 'avisos');
 export async function llamarMusa(accion, datos = {}, signal, donde = 'musa') {
   let r; try { r = await fetch(URL_NUBE.replace(/fotos$/, donde), { method: 'POST', headers: { 'content-type': 'application/json', 'x-llave': guardada() || '' }, body: JSON.stringify({ accion, ...datos }), signal }); } catch (e) { if (signal?.aborted) throw e; throw { code: 'unavailable' }; }
-  const d = await r.json().catch(() => ({})); if (!r.ok) throw { code: d.code || 'unavailable' }; return d;
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw { ...d, code: d.code || 'unavailable' }; return d;
 }
+export const llamarEspacios = (accion, datos) => llamarMusa(accion, datos, undefined, 'espacios');
