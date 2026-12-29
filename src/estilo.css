@@ -204,3 +204,6 @@ dialog.papel{width:min(460px,94vw);max-height:90vh;padding:26px 28px;border:0;ba
 /* En columna las cartas se inclinan menos, para que no se salgan de costado. */
 .columna .h-carta{rotate:calc((var(--g) + var(--v)) * .4)}
 @media (max-width:760px){.h-lugar .h-carta{rotate:calc((var(--g) + var(--v)) * .4)}.h-lugar .hilos{overflow-x:clip;padding:0 5px}}
+/* ---------- Instalar ---------- */
+#instalar{display:flex;align-items:center;gap:14px;margin-bottom:12px}#instalar[hidden]{display:none}#instalar .fuerte{flex:1;height:48px;font-size:20px}#instalar button:not(.fuerte){font-weight:700;min-height:48px}
+

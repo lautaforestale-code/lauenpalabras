@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LauEnPalabras">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__instalar=e})</script>
 <meta name="theme-color" content="#15100f">
 <title>LauEnPalabras</title>
 <meta name="claude:search" content="Página personal de escritura en español: poemas, relatos, ideas y guiones de cine, con un editor completo, una pared 3D de afiches y papeles colgados, y una mesa de hilos que lee un texto y sale a buscar imágenes, preguntas, obras y ejercicios para inspirarse. También organiza proyectos, tableros, calendario y fichas. Cuaderno de escritor, diario creativo, writing studio.">
@@ -14,7 +19,7 @@
 <canvas id="escena" tabindex="0" aria-label="Pared con tus proyectos y textos. La misma información está en Organizar."></canvas>
 <div id="grano" aria-hidden="true"></div>
 <header id="arriba"><h1>LauEnPalabras</h1><span id="nube" role="status" hidden></span><button id="b-buscar" type="button">Buscar</button><button id="b-luz" type="button" aria-pressed="false">Prender la luz</button><button id="b-nueva" type="button" class="fuerte">Hoja nueva</button></header>
-<div id="abajo"><nav id="puertas" aria-label="Lo principal"><button id="b-insp" type="button"><strong>Inspirarme</strong><span>Tirá del hilo de lo que escribís</span></button><button id="b-org" type="button"><strong>Organizar</strong><span>Todos tus textos y proyectos</span></button></nav><div id="abajo-der"><p id="pista">Agarrá un papel y tirá. Tocalo para abrirlo.</p><nav id="lugares" aria-label="Caminar por la pared"></nav>
+<div id="abajo"><div id="instalar" hidden></div><nav id="puertas" aria-label="Lo principal"><button id="b-insp" type="button"><strong>Inspirarme</strong><span>Tirá del hilo de lo que escribís</span></button><button id="b-org" type="button"><strong>Organizar</strong><span>Todos tus textos y proyectos</span></button></nav><div id="abajo-der"><p id="pista">Agarrá un papel y tirá. Tocalo para abrirlo.</p><nav id="lugares" aria-label="Caminar por la pared"></nav>
 <form id="idea-f"><input id="idea" aria-label="Tirá una idea" placeholder="Tirá una idea y se pega en la pared" autocomplete="off"><button class="fuerte">Pegar</button></form></div></div>
 
 <section id="vistas" aria-label="Organizar"><header><h1 id="v-titulo"></h1><button id="v-buscar" type="button">Buscar</button><button id="v-cerrar" type="button" class="fuerte">Volver a la pared</button></header><nav id="v-nav" aria-label="Vistas"></nav><div id="v-cuerpo"></div></section>

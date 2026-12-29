@@ -7,6 +7,7 @@ export function llave() {
   if (globalThis.__llave && !guardada()) ponerLlave(globalThis.__llave); return guardada();
 }
 export function ponerLlave(v) { const m = String(v).match(/llave=([\w-]{10,})/), k = m ? m[1] : String(v).trim(); try { localStorage.setItem(K, k); } catch {} return k; }
+export const linkPrivado = () => (guardada() ? location.origin + location.pathname + '#llave=' + guardada() : null);
 export function porInternet() {
   return async (datos) => { const c = JSON.stringify(datos), r = await fetch(URL_NUBE, { method: 'POST', headers: { 'content-type': 'application/json', 'x-llave': guardada() || '' }, body: c, keepalive: c.length < 50000 }).catch(() => { throw { code: 'unavailable' }; }); if (r.status === 401) throw { code: 'llave' }; if (!r.ok) throw { code: 'unavailable', message: await r.text() }; return r.json(); };
 }

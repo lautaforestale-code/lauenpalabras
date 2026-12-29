@@ -9,6 +9,7 @@ import '@fontsource/sofia-sans-extra-condensed/latin-700.css';
 import '@fontsource/sofia-sans-extra-condensed/latin-900.css';
 import './literata.css';
 import './estilo.css';
+import { ofrecer } from './instalar.js';
 import * as D from './datos.js';
 import { $, el, boton, dialogo, aviso } from './ui.js';
 import * as H from './hoja.js';
@@ -87,7 +88,7 @@ async function empezar() {
   addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }); addEventListener('drop', (e) => { if (e.defaultPrevented || !e.dataTransfer?.files.length) return; e.preventDefault(); recibir([...e.dataTransfer.files]); });
   let ultimoEsc = 0;
   addEventListener('keydown', async (e) => { const m = e.ctrlKey || e.metaKey; if (m && !e.shiftKey && e.key.toLowerCase() === 'k' && !document.activeElement?.closest?.('.ProseMirror')) { e.preventDefault(); buscarTodo(); } if (m && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); buscarTodo(); } if (m && e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); const r = await dialogo({ titulo: 'Tirá una idea', campos: [{ k: 't', nombre: 'Después la ordenás', tipo: 'area' }], ok: 'Pegar' }); if (r?.t.trim()) { tirarIdea(r.t.trim()); if (!H.actual() && !VI.enVista()) pared?.poner(); aviso('Pegada en la pared.'); } } if (e.key === 'Escape' && !document.querySelector('dialog[open],.menu,.sugerencias')) { if (H.actual()) { const ya = Date.now() - ultimoEsc < 600; ultimoEsc = Date.now(); if (ya || !document.activeElement?.closest?.('.ProseMirror,#h-titulo')) H.cerrar(); } else if (VI.cerrarVista()) pared?.poner(); } });
-  D.alCambiar((p) => { if (p.tipo === 'Proyecto') { lugares(); if (!VI.enVista() && !H.actual()) pared?.poner(); } }); luz(!!D.ajustes.luz); lugares();
+  D.alCambiar((p) => { if (p.tipo === 'Proyecto') { lugares(); if (!VI.enVista() && !H.actual()) pared?.poner(); } }); luz(!!D.ajustes.luz); lugares(); ofrecer();
   if (D.ajustes.ambiente) addEventListener('pointerdown', () => D.ajustes.ambiente && sonido.ambiente(true), { once: true });
   try {
     await Promise.race([Promise.all(['400 40px "Alfa Slab One"', '900 40px "Sofia Sans Extra Condensed"', '700 40px "Sofia Sans Extra Condensed"', '500 40px "Sofia Sans Extra Condensed"', '400 30px "Courier Prime"'].map((f) => document.fonts.load(f, 'aéñ'))), new Promise((r) => setTimeout(r, 4000))]);
